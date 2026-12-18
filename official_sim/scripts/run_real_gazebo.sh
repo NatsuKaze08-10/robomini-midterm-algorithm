@@ -93,8 +93,27 @@ CMD=(ros2 launch robomini_aim aim.launch.py
 
 if [[ "$EVIDENCE" == "true" ]]; then
   echo "[run] 证据目录: $RUN_DIR"
-  "${CMD[@]}" 2>&1 | tee "$RUN_DIR/run.log"
+fi
+RUN_DISPLAY=("${CMD[@]}")
+
+# --seconds N：除限制查看节点帧数外，用 timeout 在 N 秒后向 ros2 launch 发 SIGINT，
+# 让仿真、瞄准与查看节点一起正常退出（ros2 launch 本身不会因查看节点退出而结束）。
+if [[ "$SECONDS_TO_RUN" -gt 0 ]]; then
+  RUN_DISPLAY=(timeout --signal=INT --kill-after=10 "${SECONDS_TO_RUN}s" "${CMD[@]}")
+fi
+
+set +e
+if [[ "$EVIDENCE" == "true" ]]; then
+  "${RUN_DISPLAY[@]}" 2>&1 | tee "$RUN_DIR/run.log"
+  RC="${PIPESTATUS[0]}"
 else
-  "${CMD[@]}"
+  "${RUN_DISPLAY[@]}"
+  RC=$?
+fi
+set -e
+if [[ "$SECONDS_TO_RUN" -gt 0 && ( "$RC" -eq 124 || "$RC" -eq 130 ) ]]; then
+  echo "[run] 已在约 ${SECONDS_TO_RUN}s 后退出（退出码 $RC）"
+elif [[ "$RC" -ne 0 ]]; then
+  exit "$RC"
 fi
 
