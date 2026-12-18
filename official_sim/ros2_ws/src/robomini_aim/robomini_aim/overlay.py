@@ -29,28 +29,38 @@ RGB_PANEL = (10, 13, 20)
 RGB_GOOD = (120, 240, 160)
 RGB_WARN = (255, 120, 110)
 
-_FONT_CANDIDATES = [
+_CJK_FONT_CANDIDATES = [
     "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/opentype/noto/NotoSansCJKsc-Regular.otf",
     "C:/Windows/Fonts/msyh.ttc",
     "C:/Windows/Fonts/simhei.ttf",
 ]
+_LATIN_FONT_CANDIDATES = [
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+    "C:/Windows/Fonts/arial.ttf",
+]
+
+
+def has_cjk_font() -> bool:
+    """当前系统是否有可用的中文字体（避免 Pillow 默认字体把中文画成方块）。"""
+    import os
+    return any(os.path.exists(p) for p in _CJK_FONT_CANDIDATES)
 
 
 @lru_cache(maxsize=32)
 def _font(size: int, bold: bool = False):
     if not _HAS_PIL:
         return None
-    for p in _FONT_CANDIDATES:
+    for p in _CJK_FONT_CANDIDATES + _LATIN_FONT_CANDIDATES:
         try:
             return ImageFont.truetype(p, int(size))
         except Exception:  # noqa: BLE001
             continue
-    try:
-        return ImageFont.load_default()
-    except Exception:  # noqa: BLE001
-        return None
+    # 不退回 ImageFont.load_default(): 它不含中文字形而会画出方块，
+    # 返回 None 让调用方走 OpenCV ASCII 回退路径更可靠。
+    return None
 
 
 def _rgb_bgr(rgb: Tuple[int, int, int]) -> Tuple[int, int, int]:
@@ -99,7 +109,11 @@ def _chip_bgra(text: str, size: int, fg_rgb: Tuple[int, int, int],
 
 def draw_chip(frame: np.ndarray, text: str, x: int, y: int, fg_rgb, bg_rgb,
               size: int = 18, ascii_fallback: Optional[str] = None) -> None:
-    chip = _chip_bgra(str(text), int(size), tuple(fg_rgb), tuple(bg_rgb))
+    text_s = str(text)
+    if (not has_cjk_font()) and any(ord(c) > 127 for c in text_s):
+        chip = None
+    else:
+        chip = _chip_bgra(text_s, int(size), tuple(fg_rgb), tuple(bg_rgb))
     if chip is not None:
         blend_bgra(frame, chip, int(x), int(y))
         return
@@ -219,6 +233,7 @@ def draw_scene(
     K: np.ndarray,
     hud_lines: Sequence[str],
     show_axes: bool = True,
+    title: str = "任务 2/3 · 实时相机 + 灯效识别 + 位姿/转角",
 ) -> np.ndarray:
     """在帧上画检测框、灯条、靶心、PnP 轴、位姿/瞄准角和 HUD。"""
     for idx, det in enumerate(detections):
@@ -243,7 +258,7 @@ def draw_scene(
                   size=17, ascii_fallback=f"{'PENDING' if standby else 'ACTIVE'} {det.confidence:.2f}")
 
     # 面板最后画，避免被框遮挡
-    draw_panel(frame, hud_lines, x=14, y=12, size=16, title="任务 2/3 · 实时相机 + 灯效识别 + 位姿/转角")
+    draw_panel(frame, hud_lines, x=14, y=12, size=16, title=title)
     return frame
 
 

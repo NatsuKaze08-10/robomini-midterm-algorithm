@@ -16,6 +16,7 @@ from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 
@@ -34,7 +35,7 @@ def generate_launch_description():
         DeclareLaunchArgument("viewer_headless", default_value="true", description="查看节点不弹窗（仅录像/截图）"),
         DeclareLaunchArgument("viewer_window_scale", default_value="0.75", description="查看窗口缩放"),
         DeclareLaunchArgument("output_video", default_value="", description="查看节点录制 mp4 路径（空则不录）"),
-        DeclareLaunchArgument("video_fps", default_value="30.0", description="录像帧率（对 60 Hz 相机抽帧）"),
+        DeclareLaunchArgument("video_fps", default_value="30.0", description="录像回放帧率（每个处理帧写入，按该帧率回放）"),
         DeclareLaunchArgument("viewer_stride", default_value="2", description="查看节点隔 N 帧处理一次（2 = 30 Hz，1 = 逐帧 60 Hz）"),
         DeclareLaunchArgument("snapshot_dir", default_value="", description="查看节点周期截图与位姿 JSON 目录"),
         DeclareLaunchArgument("snapshot_interval_s", default_value="2.0", description="截图最小间隔秒数"),
@@ -42,7 +43,7 @@ def generate_launch_description():
         DeclareLaunchArgument("max_frames", default_value="0", description="查看节点处理 N 帧后退出（0 不限，录素材用）"),
         DeclareLaunchArgument("debug_dir", default_value="", description="自瞄节点调试图与开火 JSON 目录"),
         DeclareLaunchArgument("debug_stride", default_value="3", description="调试图每 N 帧存一张"),
-        DeclareLaunchArgument("aim_tol_rad", default_value="0.0065", description="允许开火的瞄准误差（rad）"),
+        DeclareLaunchArgument("aim_tol_rad", default_value="0.014", description="允许开火的瞄准误差（rad，默认约 0.80°）"),
         DeclareLaunchArgument("omega_zero_deadband", default_value="0.055", description="角速度死区（rad/s）"),
         DeclareLaunchArgument("fire_latency_s", default_value="0.012", description="指令到发射的附加时延补偿（s）"),
         DeclareLaunchArgument("d_s_min", default_value="110", description="检测 HSV 饱和度下限"),
@@ -53,10 +54,16 @@ def generate_launch_description():
         DeclareLaunchArgument("d_aspect_max", default_value="4.6", description="灯条长宽比上限"),
         DeclareLaunchArgument("adaptive_fallback", default_value="true", description="主阈值无待激活靶时启用鲁棒回退"),
         DeclareLaunchArgument("max_shots", default_value="0", description="总发弹上限（0 不限，冒烟测试用）"),
+        DeclareLaunchArgument("stale_frame_s", default_value="0.12", description="丢弃过期图像帧的仿真时间阈值（s）"),
+        DeclareLaunchArgument("trace_path", default_value="", description="逐帧调试轨迹 JSONL 路径（空则不写）"),
     ]
 
     use_sim = LaunchConfiguration("use_sim_time")
     side = LaunchConfiguration("side")
+
+    def _num(name: str, value_type: type):
+        """Typed numeric parameter; accepts e.g. video_fps:=10 or video_fps:=10.0."""
+        return ParameterValue(LaunchConfiguration(name), value_type=value_type)
 
     sim_include = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -76,13 +83,14 @@ def generate_launch_description():
     common_params = {
         "use_sim_time": use_sim,
         "side": side,
-        "d_s_min": LaunchConfiguration("d_s_min"),
-        "d_v_min": LaunchConfiguration("d_v_min"),
-        "d_min_confidence": LaunchConfiguration("d_min_confidence"),
-        "d_min_fill": LaunchConfiguration("d_min_fill"),
-        "d_aspect_min": LaunchConfiguration("d_aspect_min"),
-        "d_aspect_max": LaunchConfiguration("d_aspect_max"),
-        "adaptive_fallback": LaunchConfiguration("adaptive_fallback"),
+        "d_s_min": _num("d_s_min", int),
+        "d_v_min": _num("d_v_min", int),
+        "d_min_confidence": _num("d_min_confidence", float),
+        "d_min_fill": _num("d_min_fill", float),
+        "d_aspect_min": _num("d_aspect_min", float),
+        "d_aspect_max": _num("d_aspect_max", float),
+        "adaptive_fallback": ParameterValue(
+            LaunchConfiguration("adaptive_fallback"), value_type=bool),
     }
 
     aim_node = Node(
@@ -93,12 +101,14 @@ def generate_launch_description():
         condition=IfCondition(LaunchConfiguration("run_aim")),
         parameters=[{
             **common_params,
-            "aim_tol_rad": LaunchConfiguration("aim_tol_rad"),
-            "omega_zero_deadband": LaunchConfiguration("omega_zero_deadband"),
-            "fire_latency_s": LaunchConfiguration("fire_latency_s"),
-            "max_shots": LaunchConfiguration("max_shots"),
+            "aim_tol_rad": _num("aim_tol_rad", float),
+            "omega_zero_deadband": _num("omega_zero_deadband", float),
+            "fire_latency_s": _num("fire_latency_s", float),
+            "max_shots": _num("max_shots", int),
             "debug_dir": LaunchConfiguration("debug_dir"),
-            "debug_stride": LaunchConfiguration("debug_stride"),
+            "debug_stride": _num("debug_stride", int),
+            "stale_frame_s": _num("stale_frame_s", float),
+            "trace_path": LaunchConfiguration("trace_path"),
         }],
     )
 
@@ -110,15 +120,16 @@ def generate_launch_description():
         condition=IfCondition(LaunchConfiguration("run_viewer")),
         parameters=[{
             **common_params,
-            "headless": LaunchConfiguration("viewer_headless"),
-            "window_scale": LaunchConfiguration("viewer_window_scale"),
-            "process_stride": LaunchConfiguration("viewer_stride"),
+            "headless": ParameterValue(
+                LaunchConfiguration("viewer_headless"), value_type=bool),
+            "window_scale": _num("viewer_window_scale", float),
+            "process_stride": _num("viewer_stride", int),
             "output_video": LaunchConfiguration("output_video"),
-            "video_fps": LaunchConfiguration("video_fps"),
+            "video_fps": _num("video_fps", float),
             "snapshot_dir": LaunchConfiguration("snapshot_dir"),
-            "snapshot_interval_s": LaunchConfiguration("snapshot_interval_s"),
+            "snapshot_interval_s": _num("snapshot_interval_s", float),
             "save_json": LaunchConfiguration("save_json"),
-            "max_frames": LaunchConfiguration("max_frames"),
+            "max_frames": _num("max_frames", int),
         }],
     )
 

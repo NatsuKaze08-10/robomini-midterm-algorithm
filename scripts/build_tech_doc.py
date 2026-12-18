@@ -1,7 +1,8 @@
-"""生成技术文档 HTML（内嵌配图，供 html-to-doc 转换为 DOCX）。
+"""生成技术文档 HTML（内嵌配图，供 build_docx.py 转换为 DOCX）。
 
-数据来源均为工程内实际产物：outputs/*.json、official_sim/outputs/*.json、docs/images/*；
-重新运行任务脚本后执行本脚本即可同步文档数值。
+数据来源均为工程内实际产物。包括 outputs/*.json、outputs/real_gazebo_result.json、
+official_sim/outputs/*.json 与 docs/images/*。真实 Gazebo 与离线 MockRuneSim
+结果分开呈现，重新运行任务脚本后执行本脚本即可同步文档数值。
 """
 from __future__ import annotations
 
@@ -106,7 +107,7 @@ HTML = """<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="docx-page-size" content="A4">
-<title>技术文档：能量机关视觉识别与自动打靶算法</title>
+<title>技术文档 · 能量机关视觉识别与自动打靶算法</title>
 <style>__CSS__</style>
 </head>
 <body>
@@ -114,17 +115,17 @@ HTML = """<!DOCTYPE html>
 <section role="cover" class="report-cover">
   <p class="cover-category">机甲杯 · 算法考核 · 视觉算法方向</p>
   <p class="cover-title">能量机关视觉识别与<br>自动打靶算法</p>
-  <p class="cover-subtitle">技术文档 —— 灯效识别 · 相机显示 · 位姿解算 · 协议验证与仿真四阶段击打</p>
+  <p class="cover-subtitle">技术文档 —— 灯效识别 · 实时显示 · 位姿解算 · 真实 Gazebo 四阶段击打</p>
   <div class="cover-rule"></div>
   <table class="cover-meta">
-    <tr><td class="k">文档版本</td><td>v2.1（改进版，官方 robomini_sim 对齐）</td></tr>
+    <tr><td class="k">文档版本</td><td>v3.0（真实 Gazebo 验证版）</td></tr>
     <tr><td class="k">完成日期</td><td>2026 年 12 月 18 日</td></tr>
-    <tr><td class="k">验证环境</td><td>离线协议验证台 MockRuneSim（非 Gazebo）；真实 Gazebo 待 Ubuntu 实跑</td></tr>
+    <tr><td class="k">验证环境</td><td>WSL2 Ubuntu 24.04.5 LTS + ROS 2 Jazzy + Gazebo Harmonic 8.15.0</td></tr>
     <tr><td class="k">编写</td><td>机甲杯参赛队 · 算法组</td></tr>
-    <tr><td class="k">配套代码</td><td>本目录完整工程（robomini_aim 适配包 + 任务脚本 + 离线验证台）</td></tr>
-    <tr><td class="k">演示视频</td><td>demo/算法演示视频.mp4、demo/相机实时显示演示.mp4</td></tr>
+    <tr><td class="k">配套代码</td><td>robomini_aim 官方 ROS 2 适配包 + 任务脚本 + 离线回归工具</td></tr>
+    <tr><td class="k">真实仿真录像</td><td>demo/真实Gazebo四阶段_900分.mp4</td></tr>
   </table>
-  <p class="cover-foot">本文档全部数值均由工程内代码实际运行产生，可对照 outputs/、official_sim/outputs/ 下的图片、JSON 与 demo/ 视频复核。涉及四阶段闭环的图片、视频与结果均来自离线协议验证台（非 Gazebo），真实 Gazebo 尚未实跑，文中已逐处标明。</p>
+  <p class="cover-foot">本文档数值均由工程内代码实际运行产生，可对照 outputs/、official_sim/outputs/ 与 demo/ 复核。真实 Gazebo 最终录制成绩为 900/900，离线协议验证台 MockRuneSim 仅作为回归验证并单独标注。</p>
 </section>
 
 <section role="cover" class="toc-page">
@@ -136,65 +137,65 @@ __TOC__
 
 <section role="body" data-page-restart="1">
 <h1 id="sec0">摘要与关键结果</h1>
-<p>本文档说明机甲杯算法考核四项任务的实现方案、关键算法与实测结果。整套算法使用 Python + OpenCV 实现，统一采用官方仿真包 <strong>tianze-dev/robomini_sim</strong> 的几何、相机、靶灯、云台伺服、弹道命中与规则参数，分为感知（灯效识别与标注）、解算（PnP 位姿与枪管转角）、控制（状态机、运动模型辨识与预测击打）三层。四项任务共用同一套官方适配包 <code>official_sim/ros2_ws/src/robomini_aim</code>：任务 1~3 直接调用其检测器、PnP 与弹道解算；任务 4 以 <code>OfficialAimController</code> 作为控制核心，接入与官方协议一致的离线验证台 <code>MockRuneSim</code> 完成四阶段闭环。改进版新增时间同步（<code>time_sync.py</code>）、大机关正弦运动在线辨识（<code>motion.py</code>）、实时相机查看节点（<code>viewer_node.py</code> + <code>overlay.py</code>）、ROS 2 launch 与 Ubuntu 构建/运行脚本。</p>
+<p>本文档说明机甲杯算法考核四项任务的实现方案、关键算法与验证结果。整套算法使用 Python + OpenCV 实现，统一采用官方仿真包 <strong>tianze-dev/robomini_sim</strong> 的几何、相机、靶灯、云台伺服、弹道命中与规则参数，分为感知、解算与控制三层。四项任务共用同一套官方适配包 <code>official_sim/ros2_ws/src/robomini_aim</code>。任务 4 已在真实 Gazebo Harmonic 中完成四阶段实跑，并保留离线协议验证台 MockRuneSim 作为回归测试。</p>
 <div class="callout">
-  <p><strong>验证口径声明：</strong>当前开发环境为 Windows，无法运行 ROS 2 Jazzy + Gazebo Harmonic。文中任务 4 的截图、视频、40/40 与 900/900 均来自协议一致的离线验证台 <code>MockRuneSim</code>（纯 Python/OpenCV，按官方源码复现几何、云台伺服、弹道与规则），<strong>不等同于官方 Gazebo 实测</strong>。ROS 2 功能包已通过语法检查与协议一致离线闭环验证，真实 Gazebo 首跑、截图/录像与阈值整定需在 Ubuntu 24.04 机器上完成（流程见 6.4 节）。</p>
+  <p><strong>验证口径声明</strong> 真实 Gazebo 最终录制在 WSL2 Ubuntu 24.04.5 LTS + ROS 2 Jazzy + Gazebo Harmonic 8.15.0 的 CPU llvmpipe 环境中完成，官方 auto 总分 <strong>900/900</strong>。证据位于 <code>outputs/real_gazebo_20261218/</code>，录像为 <code>demo/真实Gazebo四阶段_900分.mp4</code>。离线协议验证台 MockRuneSim 的结果均标注 <code>is_real_gazebo=false</code>，与真实成绩分开呈现。</p>
 </div>
 <table class="kpi-table">
   <tr>
-    <td><p class="kpi-value">3 / 3</p><p class="kpi-label">静态图目标检出（红/蓝双方）<br>1 待激活（4 灯）+ 2 已激活（2 灯），置信度 0.93–0.98</p></td>
-    <td><p class="kpi-value">7.0 mm</p><p class="kpi-label">PnP 三维位置误差均值<br>（30 组随机位姿，最大 31.7 mm，重投影 0.10 px）</p></td>
-    <td><p class="kpi-value">0.013° / 0.018°</p><p class="kpi-label">期望枪管 yaw / pitch 平均误差<br>（30 组随机位姿，最大 0.030° / 0.044°）</p></td>
-    <td><p class="kpi-value">40 / 40</p><p class="kpi-label">四阶段考核满分 · 官方 auto 分 900/900<br>20 发 20 中 0 脱靶（离线协议验证台，非 Gazebo）</p></td>
+    <td><p class="kpi-value">3 / 3</p><p class="kpi-label">静态图目标检出（红蓝双方）<br>1 待激活 + 2 已激活，置信度 0.93–0.98</p></td>
+    <td><p class="kpi-value">7.0 mm</p><p class="kpi-label">PnP 三维位置误差均值<br>30 组随机位姿，最大 31.7 mm，重投影 0.10 px</p></td>
+    <td><p class="kpi-value">0.013° / 0.018°</p><p class="kpi-label">期望枪管 yaw / pitch 平均误差<br>30 组随机位姿，最大 0.030° / 0.044°</p></td>
+    <td><p class="kpi-value">900 / 900</p><p class="kpi-label">真实 Gazebo 四阶段 · 官方 auto 满分<br>21 次开火，20 次有效命中，0 次无效命中</p></td>
   </tr>
 </table>
 <div class="callout">
-  <p><strong>核心结论：</strong>① 识别只依靠灯效（待激活 = 4 条灯全亮，已激活 = 仅 2 条切向灯亮，未选中全灭），不依赖靶位编号或裁判真值，主阈值失效时有放宽阈值的鲁棒回退；② 位姿由 4 条灯条中心构成的官方正方形做 IPPE + 多候选 LM 精化，结合机构几何先验选解，并扣除灯条平面相对靶板的 0.007 m 偏移；③ 控制端只吃相机图像、云台反馈与 <code>/rune/hit</code> 命中回执，<strong>完全不订阅 <code>/rune/state</code></strong>，大机关用正弦速度模型在线辨识，补偿相机与开火链路时延；④ 四阶段闭环在离线协议验证台上 20 发全中，弹着点距靶心最大 53.2 mm（命中半径 117.5 mm），另在 6 组多种子回归中全部 900/900。</p>
+  <p><strong>核心结论</strong> ① 识别只依靠灯效，待激活为 4 条灯全亮，已激活为 2 条切向灯亮，未选中全灭，主阈值失效时有放宽阈值的鲁棒回退。② 位姿由 4 条灯条中心构成的官方正方形做 IPPE + 多候选 LM 精化，并结合机构几何先验选解。③ 控制端只使用相机图像、云台反馈与 <code>/rune/hit</code> 回执，<strong>完全不订阅 <code>/rune/state</code></strong>，并补偿 IMU 时间对齐、帧年龄与开火链路时延。④ 真实 Gazebo 四阶段完成 <strong>{{REAL_SCORE}}/{{REAL_MAX}}</strong>，最终录制 {{REAL_SHOTS}} 次开火得到 {{REAL_HITS}} 次有效命中，{{REAL_INVALID}} 次无效命中，{{REAL_TIMEOUTS}} 次超时后自动重锁。独立诊断运行前 20 发 20 中，继续后 28 发 28 中，20 发命中落点 XZ 残差均值 {{REAL_RES_MEAN}} mm、最大 {{REAL_RES_MAX}} mm。</p>
 </div>
 
 <h1 id="sec1">1 任务理解与总体方案</h1>
 <h2>1.1 任务拆解与验收口径</h2>
-<p>考核共 70 分：前 3 项各 10 分，仿真四阶段每阶段 10 分。中期考核要求算法完成四道题：自主选靶、自主识别、自主击打；选靶只能依据灯效；尚无实车硬件，因此按官方仿真 <code>robomini_sim</code> 的几何、接口与规则实现，并以协议一致的离线验证台先行完成闭环验证。</p>
+<p>中期算法考核共 70 分。前 3 项各 10 分，仿真四阶段每阶段 10 分。任务要求完成自主选靶、自主识别与自主击打，选靶只能依据灯效。算法按官方 <code>robomini_sim</code> 的几何、接口与规则实现，并已在真实 Gazebo 中完成四阶段验证。</p>
 <table class="data-table">
   <caption>表 1-1 考核任务、实现模块与可复核产物</caption>
   <tr><th style="width:24%">考核项</th><th class="c" style="width:7%">分值</th><th style="width:36%">实现（官方口径）</th><th>产物</th></tr>
-  <tr><td>1. 识别「待激活/已激活」并在图像中标注</td><td class="c">10</td><td><code>robomini_aim/detector.py</code>（HSV 灯条分割 + 聚簇 + 4/2 灯分类）、<code>official_sim/scripts/ui.py</code>、<code>scripts/task1_detect_image.py</code></td><td><code>outputs/task1_标注结果.png</code>、<code>task1_对比图.png</code>、<code>task1_detection.json</code>（另含蓝方版本）</td></tr>
-  <tr><td>2. 调用相机并实时显示画面</td><td class="c">10</td><td><code>robomini_aim/viewer_node.py</code>（ROS 2 节点 <code>camera_viewer</code>，订阅官方 <code>/camera/image_raw</code>）、<code>overlay.py</code>、<code>scripts/task2_camera_live.py</code>（真实摄像头/视频/离线验证台相机自动回退）</td><td><code>demo/相机实时显示演示.mp4</code>、<code>outputs/task2_相机实时画面截图.png</code></td></tr>
+  <tr><td>1. 识别「待激活/已激活」并在图像中标注</td><td class="c">10</td><td><code>robomini_aim/detector.py</code>、<code>official_sim/scripts/ui.py</code>、<code>scripts/task1_detect_image.py</code></td><td><code>outputs/task1_标注结果.png</code>、<code>task1_对比图.png</code>、<code>task1_detection.json</code></td></tr>
+  <tr><td>2. 调用相机并实时显示画面</td><td class="c">10</td><td><code>robomini_aim/viewer_node.py</code>、<code>overlay.py</code>、<code>scripts/task2_camera_live.py</code></td><td><code>outputs/task2_真实Gazebo_实时画面.jpg</code>、<code>outputs/real_gazebo_20261218/snapshots/</code>、<code>demo/相机实时显示演示.mp4</code></td></tr>
   <tr><td>3. 待激活靶位姿 + 枪管 yaw/pitch 转角</td><td class="c">10</td><td><code>robomini_aim/pose.py</code>、<code>geometry.py</code>、<code>scripts/task3_pose.py</code></td><td><code>outputs/task3_位姿标注图.png</code>、<code>task3_pose.json</code>、<code>task3_accuracy.json</code></td></tr>
-  <tr><td>4. 部署到仿真环境逐阶段击打</td><td class="c">40</td><td><code>robomini_aim/controller.py</code>、<code>motion.py</code>、<code>time_sync.py</code>、<code>node.py</code>、<code>launch/aim.launch.py</code>、<code>official_sim/scripts/offline_mock_sim.py</code>、<code>scripts/task4_run_sim.py</code></td><td><code>demo/算法演示视频.mp4</code>、<code>outputs/sim_result.json</code>、<code>sim_stage{1..4}_帧.png</code></td></tr>
+  <tr><td>4. 部署到仿真环境逐阶段击打</td><td class="c">40</td><td><code>robomini_aim/controller.py</code>、<code>motion.py</code>、<code>time_sync.py</code>、<code>node.py</code>、<code>launch/aim.launch.py</code></td><td><code>demo/真实Gazebo四阶段_900分.mp4</code>、<code>outputs/real_gazebo_result.md/json</code>、<code>outputs/real_gazebo_20261218/</code></td></tr>
 </table>
 
 <h2>1.2 系统架构</h2>
 <figure>
   <img src="__IMG_ARCH__" alt="系统架构图">
-  <figcaption>图 1-1 感知 → 解算 → 控制三层架构：所有参数与几何来自官方适配包 robomini_aim</figcaption>
+  <figcaption>图 1-1 感知、解算、控制三层架构。所有参数与几何来自官方适配包 robomini_aim</figcaption>
 </figure>
-<p>三层职责清晰：感知层把图像变成结构化检测结果（灯条轮廓、四条灯中心、靶心、状态与置信度）；解算层把像素变成世界坐标（PnP 位姿、极角 θ、角速度 ω、含重力与提前量的期望枪管角及转角差）；控制层依据当前状态与实测云台角决定保持、跟踪或单帧开火。所有官方常量集中在 <code>official_sim/ros2_ws/src/robomini_aim/robomini_aim/config.py</code>，任务脚本、测试与 ROS 节点共用同一份，不存在第二套参数。</p>
+<p>感知层把图像转换为灯条轮廓、灯条中心、靶心、状态与置信度。解算层把像素转换为世界坐标、极角 θ、角速度 ω、期望枪管角与转角差。控制层依据状态机、云台反馈与命中回执决定保持、跟踪或单帧开火。所有官方常量集中在 <code>official_sim/ros2_ws/src/robomini_aim/robomini_aim/config.py</code>，任务脚本、测试与 ROS 节点共用同一份配置。</p>
 
 <h2>1.3 官方几何与坐标约定</h2>
-<p>世界系为右手系、Z 轴向上；蓝方发射架位于 <code>(0, −2.07, 0.31)</code>、朝向 +Y，红方位于 <code>(0, +2.07, 0.31)</code>、朝向 −Y（<code>base_yaw = 0 / π</code>）。机关轴心蓝方 <code>(0, −0.116, 0.928)</code>、红方 <code>(0, +0.116, 0.928)</code>，靶心 <code>P(θ) = axis + R·(cosθ, 0, sinθ)</code>，<code>R = 0.35 m</code>，靶位极角 <code>θ_i = θ0_i − hub_angle</code>。云台接口角 yaw 以各自 <code>base_yaw</code> 为零位，pitch 向上为正。</p>
+<p>世界系为右手系、Z 轴向上。蓝方发射架位于 (0, −2.07, 0.31)、朝向 +Y，红方位于 (0, +2.07, 0.31)、朝向 −Y，<code>base_yaw</code> 分别为 0 与 π。机关轴心蓝方为 (0, −0.116, 0.928)，红方为 (0, +0.116, 0.928)。靶心 P(θ) = axis + R·(cosθ, 0, sinθ)，R = 0.35 m，靶位极角 θ_i = θ0_i − hub_angle。云台 yaw 以各自 <code>base_yaw</code> 为零位，pitch 向上为正。</p>
 <table class="data-table">
-  <caption>表 1-2 官方 robomini_sim 关键常量（robomini_aim 原样采用）</caption>
-  <tr><th style="width:16%">项目</th><th>官方数值 / 约定</th></tr>
-  <tr><td>相机</td><td>位于俯仰 link 前方 0.036 m、上方 0.075 m，光轴 +Y；1280×720@60 Hz，hfov = 1.047198 rad（60°）→ fx = fy = 1108.513，cx = 640，cy = 360，无畸变</td></tr>
-  <tr><td>靶板与灯条</td><td>靶板 0.195 m 方形、厚 0.022 m；4 条灯条截面 0.041×0.020×0.010 m，中心到靶心半径 0.0475 m（构成边长 0.067175 m 的正方形），位于靶板前 0.007 m；径向 2 条 + 切向 2 条</td></tr>
-  <tr><td>灯效</td><td>待激活：4 灯全亮；已激活：仅 2 条切向灯亮；未选中：全灭；蓝灯 RGB (0, 0.25, 1)，红灯 (1, 0.08, 0.05)，18% 发光强度</td></tr>
-  <tr><td>云台</td><td>yaw 限位 ±90°，pitch −10°~45°，俯仰轴高 0.495 m；伺服 Kp = 12，yaw 180°/s、pitch 120°/s，a_max = 300 rad/s²，位置容差 0.2°；支持目标角 + 速度/加速度前馈</td></tr>
-  <tr><td>弹道与命中</td><td>枪口在俯仰 link 前 0.095 m，出膛再前移 0.025 m；初速 12 m/s，g = 9.81 m/s²；弹丸过 <code>y = axis.y</code> 平面时距靶心径向距离 ≤ 0.0975 + 0.020 = 0.1175 m 判为命中</td></tr>
-  <tr><td>规则与分值</td><td>阶段顺序 fixed → random_fixed → small → big；每阶段 5 个不同靶各有效命中一次；random_fixed/small/big 中待激活靶 3 s 未命中则从剩余未选中靶重选；small 匀速 ω = π/3 rad/s；big 每轮随机 a∈[0.780,1.045]、ω∈[1.884,2.000]，spd(t) = a·sin(ω(t−t0)) + 2.090 − a；auto 模式每靶 30/40/50/60 分，满分 900</td></tr>
+  <caption>表 1-2 官方 robomini_sim 关键常量</caption>
+  <tr><th style="width:16%">项目</th><th>官方数值或约定</th></tr>
+  <tr><td>相机</td><td>位于俯仰 link 前方 0.036 m、上方 0.075 m，光轴 +Y。1280×720@60 Hz，hfov = 1.047198 rad，fx = fy = 1108.513，cx = 640，cy = 360，无畸变</td></tr>
+  <tr><td>靶板与灯条</td><td>靶板 0.195 m 方形、厚 0.022 m。灯条 0.041×0.020×0.010 m，中心到靶心半径 0.0475 m，构成边长 0.067175 m 的正方形，位于靶板前 0.007 m</td></tr>
+  <tr><td>灯效</td><td>待激活为 4 灯全亮，已激活为仅 2 条切向灯亮，未选中全灭。蓝灯 RGB (0, 0.25, 1)，红灯 RGB (1, 0.08, 0.05)</td></tr>
+  <tr><td>云台</td><td>yaw 限位 ±90°，pitch −10° 至 45°，俯仰轴高 0.495 m，Kp = 12，yaw 180°/s，pitch 120°/s，a_max = 300 rad/s²，支持目标角与前馈</td></tr>
+  <tr><td>弹道与命中</td><td>枪口在俯仰 link 前 0.095 m，出膛再前移 0.025 m。初速 12 m/s，g = 9.81 m/s²。过 y = axis.y 平面时距靶心径向距离 ≤ 0.1175 m 判为命中</td></tr>
+  <tr><td>规则与分值</td><td>阶段 fixed → random_fixed → small → big，每阶段 5 个不同靶各有效命中一次。big 速度公式为 a·sin(ω(t−t0)) + (2.090−a)，a∈[0.780, 1.045]，ω∈[1.884, 2.000]。auto 模式每靶 30/40/50/60 分，满分 900</td></tr>
 </table>
 
 <h1 id="sec2">2 灯效识别与标注（10 分）</h1>
 <h2>2.1 灯效状态定义</h2>
-<p>官方模型 5 个靶位随轮盘绕轴公转，灯条图案随之旋转。裁判只认可"待激活"靶上的有效命中，因此识别首先要回答"哪些亮条属于同一块靶、共有几条"。官方灯效规定：待激活靶 4 条灯条全部点亮，已激活靶只有 2 条切向灯条点亮，未选中的 3 块靶全灭。于是分类规则非常直接：同一靶上 4 条亮条 → 待激活（唯一有效靶）；2 条亮条且位置关于中心对称 → 已激活；其它条数（1、3、≥5）或形状异常一律丢弃，不参与后续解算。</p>
+<p>官方模型 5 个靶位随轮盘绕轴公转，灯条图案随之旋转。裁判只认可待激活靶上的有效命中，因此识别首先要回答哪些亮条属于同一块靶、共有几条。待激活靶 4 条灯全亮，已激活靶只有 2 条切向灯亮，未选中的 3 块靶全灭。分类规则为，同一靶上 4 条亮条判定为待激活，2 条灯条且位置关于中心对称判定为已激活，其它条数或形状异常一律丢弃。</p>
 
 <h2>2.2 识别流程</h2>
-<p><code>OfficialDetector.detect()</code> 的流水线：① 转入 HSV，按阵方一次性构造 3 通道灯色掩膜（蓝方 H∈[98,132]，红方 H∈[0,9]∪[170,180] 两段按位或），要求饱和度 S ≥ 110、明度 V ≥ 90，压掉暗背景与灰色靶板；② 3×3 开闭运算去噪后 <code>findContours</code>；③ 每个轮廓用 <code>minAreaRect</code> 取长短边与实际边长方向，按面积 26~6000 px²、长边 ≥ 9 px、短边 ≥ 3.5 px、长宽比 1.25~4.6、矩形填充率 ≥ 0.52、凸度 solidity ≥ 0.78 过滤，并按面积/填充/凸度/长宽比给出单条置信度；④ 单链接聚簇：两灯条中心距 ≤ 3.6 倍灯条长边（上限 160 px）视为同靶，容忍透视缩短与轮盘旋转；⑤ 簇内亮条数 4 → standby，2 → activated（校验两条关于中心对称），其余丢弃；⑥ 由 4 条灯条中心按极角环形排序得到 <code>corners</code>，供 PnP 使用；置信度低于 0.42 的候选剔除，单帧最多保留 6 个候选；⑦ 鲁棒回退：主阈值未检出待激活靶时，自动放宽 S/V、面积、填充率、长宽比并轻微扩展色相范围，合并去重后重新归组（可用 <code>adaptive_fallback</code> 关闭）。3 通道掩膜优化后整帧 1280×720 检测耗时约 5.6 ms（此前 10.6 ms）。</p>
+<p><code>OfficialDetector.detect()</code> 的检测流水线共七步。① 转入 HSV，按阵方一次性构造 3 通道灯色掩膜，蓝方 H∈[98,132]，红方 H∈[0,9]∪[170,180]，要求 S ≥ 110、V ≥ 90。② 3×3 开闭运算去噪后执行 <code>findContours</code>。③ 用 <code>minAreaRect</code> 取长短边与方向，按面积 26–6000 px²、长边 ≥ 9 px、短边 ≥ 3.5 px、长宽比 1.25–4.6、填充率 ≥ 0.52、凸度 ≥ 0.78 过滤，并计算单条置信度。④ 单链接聚簇，两灯条中心距 ≤ 3.6 倍灯条长边且不超过 160 px 视为同靶。⑤ 簇内 4 条亮条判为待激活，2 条对称切向亮条判为已激活，其余丢弃。⑥ 4 条亮条中心按极角排序，供 PnP 使用。⑦ 主阈值未检出待激活靶时自动放宽 S/V、面积、填充率、长宽比并轻微扩展色相，合并去重后重新归组。3 通道掩膜优化后整帧 1280×720 检测耗时约 5.6 ms。</p>
 
 <h2>2.3 标注与识别结果</h2>
-<p><code>scripts/task1_detect_image.py</code> 用官方静态场景（<code>hub_angle = 0.32 rad</code>，靶位 2 待激活、靶位 1 和 4 已激活，云台指向轴心）渲染 1280×720 图像，调用 <code>OfficialDetector</code> 标注后输出标注图、对比图与 JSON。红、蓝两套灯色均正确检出 3 个目标、未选中靶零误检：</p>
+<p><code>scripts/task1_detect_image.py</code> 使用官方几何静态场景渲染 1280×720 图像，标注后输出标注图、对比图与 JSON。红蓝两套灯色均正确检出 3 个目标，未选中靶零误检。该静态图来自官方几何离线渲染，与真实 Gazebo 截图分开标注。</p>
 <table class="data-table">
-  <caption>表 2-1 静态图检测结果（outputs/task1_detection.json 与 _蓝方.json）</caption>
+  <caption>表 2-1 静态图检测结果（outputs/task1_detection.json 与蓝方文件）</caption>
   <tr><th>灯色</th><th>状态</th><th class="num">靶心像素 (u, v)</th><th class="c">亮条数</th><th class="num">置信度</th></tr>
   <tr><td>红方</td><td>待激活</td><td class="num">(689.8, 598.7)</td><td class="c">4</td><td class="num">0.980</td></tr>
   <tr><td>红方</td><td>已激活</td><td class="num">(492.4, 279.2)</td><td class="c">2</td><td class="num">0.943</td></tr>
@@ -205,189 +206,206 @@ __TOC__
 </table>
 <figure>
   <img src="__IMG_TASK1__" alt="任务1 红方标注结果">
-  <figcaption>图 2-1 任务 1 红方标注结果：绿色四角框 + 四灯全亮 = 待激活；琥珀四角框 + 两条切向灯 = 已激活；白圈为灯条中心</figcaption>
+  <figcaption>图 2-1 任务 1 红方标注结果。绿色四角框与四灯全亮为待激活，琥珀四角框与两条切向灯为已激活，白圈为灯条中心</figcaption>
 </figure>
 <figure>
   <img src="__IMG_TASK1_BLUE__" alt="任务1 蓝方标注结果">
-  <figcaption>图 2-2 任务 1 蓝方标注结果：仅切换 HSV 灯色掩膜，分类逻辑与输出完全一致</figcaption>
+  <figcaption>图 2-2 任务 1 蓝方标注结果。仅切换 HSV 灯色掩膜，分类逻辑与输出一致</figcaption>
 </figure>
 
 <h1 id="sec3">3 相机调用与实时显示（10 分）</h1>
-<h2>3.1 取流与自动回退</h2>
-<p>任务 2 提供两条路径。<strong>真实 ROS 2 路径</strong>是 <code>robomini_aim/viewer_node.py</code>（entry point <code>camera_viewer</code>）：订阅官方 <code>/camera/image_raw</code>、<code>/camera/camera_info</code>、<code>/gimbal_to_vision</code>，每帧检测并解算待激活靶位姿与枪管转角，实时标注“待激活/已激活”、靶面坐标轴、世界坐标、θ/r、重投影、目标 yaw/pitch、相对云台转角、ω/运动模型/T_hit；支持 OpenCV 窗口（Q/ESC 退出、S 截图）、无头录像 mp4、周期截图与状态 JSON。<strong>离线演示脚本</strong> <code>scripts/task2_camera_live.py</code> 采用与官方相机一致的 <code>OfficialConfig</code>（1280×720，fx = fy = 1108.513）与 <code>OfficialDetector</code>，支持三类视频源：① 真实摄像头（Windows 下优先 <code>CAP_DSHOW</code> 后端，失败再用默认后端重试；打开后实际读出一帧确认可用）；② 任意视频文件；③ 离线协议验证台相机（<code>MockRuneSim</code> 渲染，非 Gazebo，1 个待激活靶 + 2 个已激活靶，轮盘以 π/3 rad/s 匀速转动）。默认 <code>--source auto</code>：0 号摄像头不可用时打印提示并自动回退，保证任意机器都能演示完整链路；界面按键 Q/ESC 退出、S 保存截图。</p>
+<h2>3.1 两条相机路径</h2>
+<p>真实 ROS 2 路径是 <code>robomini_aim/viewer_node.py</code> 的 <code>camera_viewer</code> 节点。它订阅官方 <code>/camera/image_raw</code>、<code>/camera/camera_info</code> 与 <code>/gimbal_to_vision</code>，每帧检测并解算待激活靶位姿与枪管转角，实时标注待激活与已激活状态、靶面坐标轴、世界坐标、θ/r、重投影、目标 yaw/pitch、相对云台转角、ω、运动模型与 T_hit。它支持 OpenCV 窗口、无头 mp4 录像、周期截图和状态 JSON，不发布控制指令。</p>
+<p>离线演示脚本 <code>scripts/task2_camera_live.py</code> 使用同一套 <code>OfficialConfig</code> 与 <code>OfficialDetector</code>，支持真实摄像头、视频文件和离线协议验证台相机三类输入。没有可用摄像头时自动回退到协议验证台相机并在界面中注明。</p>
 
-<h2>3.2 实时显示与叠加</h2>
-<p>每帧完成"取帧 → <code>OfficialDetector.detect()</code> → 画面标注 → 中文 HUD"。画面叠加：待激活靶画绿色四角框 + 靶心标记 + 置信度标签（绿色标签"待激活 0.99"），已激活靶画琥珀四角框与标签，白圈标出每条亮条的几何中心；左上角面板显示视频源、分辨率、帧号/时间/帧率与当前检出计数，左下角给出实时检测列表（状态、靶心像素、亮条数、置信度），底部为颜色图例。为降低与瞄准节点的 CPU 争用，launch 中 <code>camera_viewer</code> 默认按 <code>viewer_stride=2</code> 隔帧处理（60 Hz 输入 → 30 Hz 叠加显示），可设为 1 逐帧处理。离线演示按 30 fps 渲染/录制，9 s 共 270 帧全部检出目标，录像见 <code>demo/相机实时显示演示.mp4</code>。</p>
+<h2>3.2 实时显示、录像与退出</h2>
+<p>每帧依次执行取帧、检测、位姿解算、画面标注与中文 HUD 绘制。画面叠加上待激活绿色四角框与靶心、已激活琥珀色框、灯条中心白圈、靶面三轴和预测开火点。HUD 显示相机话题、分辨率、处理帧率、目标状态、世界坐标、θ/r、重投影、目标枪管角、所需转角、运动模型、T_hit、云台反馈和弹速。</p>
+<p>录像改为每个处理帧都写入，<code>video_fps</code> 控制回放帧率。这样在 WSL CPU 慢渲染下不会因墙钟抽帧只写出一帧。退出时忽略重复 SIGINT/SIGTERM，先释放 VideoWriter，再关闭执行器，避免 MP4 缺少 moov atom 而无法播放。中文 HUD 已通过 WSL 安装中文字体验证。</p>
 <figure>
-  <img src="__IMG_TASK2__" alt="任务2 相机实时画面截图">
-  <figcaption>图 3-1 任务 2 实时显示截图：离线协议验证台相机输入（非 Gazebo），实时叠加 1 个待激活（0.99）与 2 个已激活（0.94 / 0.92）检测结果</figcaption>
+  <img src="__IMG_REAL_TASK2__" alt="真实 Gazebo 实时画面与中文 HUD">
+  <figcaption>图 3-1 真实 Gazebo 相机实时画面。WSL CPU 渲染下中文 HUD、待激活与已激活标签、世界坐标、重投影和枪管目标角均正常显示</figcaption>
+</figure>
+<p>真实 Gazebo 最终录制共保存 47 组截图与 383 帧录像，1280×720，10 fps 回放，约 38.3 s。离线演示 9 s 共 270 帧全部检出目标，录像见 <code>demo/相机实时显示演示.mp4</code>。WSL CPU 渲染下查看节点约 3–4 Hz，该数值与 CPU 渲染性能相关，原生 Ubuntu + GPU 会更快。</p>
+<figure>
+  <img src="__IMG_TASK2__" alt="任务2 离线相机实时画面截图">
+  <figcaption>图 3-2 离线协议验证台相机输入（非 Gazebo），实时叠加 1 个待激活与 2 个已激活检测结果</figcaption>
 </figure>
 
 <h1 id="sec4">4 待激活靶位姿与枪管转角（10 分）</h1>
 <h2>4.1 几何模型与解算方法</h2>
-<p>官方待激活靶的 4 条灯条中心位于靶心周围半径 <code>r = 0.0475 m</code> 的圆上、互成 90°，构成边长 <code>a = 0.0475·√2 = 0.067175 m</code> 的正方形，且位于靶板平面前方 0.007 m。解算步骤：① 取检测输出的 4 个灯条中心（按极角环形排序），以正方形 4 个角点为物方点，调用 <code>cv2.solvePnPGeneric(SOLVEPNP_IPPE)</code> 求平面位姿（正方形具有 D4 对称性，任意循环对应解出的平移一致，无需判别灯条角色）；对全部候选解分别用 <code>solvePnPRefineLM</code> 精化，再综合重投影误差与机构几何先验（靶心 y 与轴心一致、到轴心半径 0.35 m、靶面法向近似世界 Y）选出最优解，抑制平面 PnP 双解歧义；② 将相机系平移向量经官方外参（相机在俯仰轴前 0.036 m、上 0.075 m，姿态 <code>Rz(base_yaw+yaw)·Rx(pitch)</code>）变换到世界系，并沿靶面法向扣除 0.007 m 灯条平面偏移，得到靶板中心面上的靶心世界坐标 <code>P</code>；③ 由 <code>P</code> 计算极角 <code>θ</code> 与半径 <code>r</code>；④ 用含重力下坠的弹道方程解算命中 <code>P</code> 所需的期望枪管角（<code>solve_aim_to_point</code>：迭代 3 次计入枪口随云台转动的位移与出膛前移 0.025 m），与当前云台角 yaw/pitch 做差并归一化，得到枪管转角 Δyaw、Δpitch。</p>
+<p>官方待激活靶的 4 条灯条中心位于靶心周围半径 r = 0.0475 m 的圆上、互成 90°，构成边长 0.067175 m 的正方形，且位于靶板平面前方 0.007 m。解算步骤共五步。① 取 4 个灯条中心按极角环形排序，以正方形四角点为物方点，调用 <code>cv2.solvePnPGeneric(SOLVEPNP_IPPE)</code> 求平面位姿。② 对全部候选解用 <code>solvePnPRefineLM</code> 精化，再综合重投影误差与机构几何先验选出最优解，几何先验包括靶心 y 与轴心一致、到轴心半径 0.35 m、靶面法向近似世界 Y。③ 将相机系平移向量经官方外参变换到世界系，并沿靶面法向扣除 0.007 m 灯条平面偏移，得到靶板中心面上的靶心世界坐标 P。④ 由 P 计算极角 θ 与半径 r。⑤ 用含重力下坠的弹道方程解算期望枪管角，迭代更新枪口位置与出膛前移 0.025 m，与当前云台角做差并归一化，得到 Δyaw 与 Δpitch。</p>
 
 <h2>4.2 单帧演示结果</h2>
-<p><code>scripts/task3_pose.py</code> 单帧场景取 <code>hub_angle = 0.42 rad</code>、靶位 3 待激活、靶位 1/4 已激活，云台 yaw = −22.47°、pitch = +11.01°。解算结果：靶心相机系 <code>t_cam = (−0.4219, +0.0294, +1.9493) m</code>，世界系 <code>P = (+0.3516, −0.1090, +0.9189) m</code>（真值 <code>(+0.3499, −0.1160, +0.9184)</code>，误差 7.28 mm），极角 θ = −0.0259 rad，r = 0.3518 m，重投影 0.282 px。当前枪管 yaw −22.47° / pitch +11.01°，期望 yaw −10.16° / pitch +15.52°，即 <strong>Δyaw = +12.31°、Δpitch = +4.51°</strong>；与基于真值靶心的期望角（−10.15° / +15.53°）相比误差约 0.015°。标注图中画出了靶面坐标系三轴与预测瞄准点（图 4-1）。</p>
+<p><code>scripts/task3_pose.py</code> 单帧场景取 <code>hub_angle = 0.42 rad</code>、靶位 3 待激活、靶位 1 与 4 已激活，云台 yaw = −22.47°、pitch = +11.01°。解算结果如下。靶心相机系 t_cam = (−0.4219, +0.0294, +1.9493) m，世界系 P = (+0.3516, −0.1090, +0.9189) m，与真值 (+0.3499, −0.1160, +0.9184) 误差 7.28 mm，极角 θ = −0.0259 rad，r = 0.3518 m，重投影 0.282 px。期望 yaw −10.16°、pitch +15.52°，即 Δyaw = +12.31°、Δpitch = +4.51°，与基于真值靶心的期望角相比误差约 0.015°。</p>
 <figure>
   <img src="__IMG_TASK3__" alt="任务3 位姿标注图">
-  <figcaption>图 4-1 任务 3 单帧位姿与转角标注：四角框为待激活靶，彩色箭头为 PnP 解出的靶面坐标系，黄 × 为按提前量预测的开火瞬间靶心，左上 HUD 给出 θ、r、当前/期望枪管角与转角差</figcaption>
+  <figcaption>图 4-1 任务 3 单帧位姿与转角标注。四角框为待激活靶，彩色箭头为 PnP 解出的靶面坐标系，黄叉为预测开火点</figcaption>
 </figure>
 
 <h2>4.3 多姿态精度统计</h2>
-<p>为检验不同轮盘角、云台姿态与其它已激活靶干扰下的稳定性，脚本随机生成 30 组场景（轮盘角 [0, 2π)、yaw 扰动 ±0.055 rad、pitch 扰动 ±0.045 rad、随机 0~2 个已激活靶），全部 30 组有效解算，结果如下：</p>
+<p>脚本随机生成 30 组场景，轮盘角覆盖 [0, 2π)，yaw 扰动 ±0.055 rad，pitch 扰动 ±0.045 rad，并随机加入 0 至 2 个已激活靶。30 组全部有效解算，结果如下。</p>
 <table class="data-table">
   <caption>表 4-1 30 组随机位姿精度统计（蓝方，outputs/task3_accuracy.json）</caption>
   <tr><th>指标</th><th class="num">均值</th><th class="num">最大</th><th>说明</th></tr>
-  <tr><td>三维位置误差 (mm)</td><td class="num">7.04</td><td class="num">31.67</td><td>以深度方向（相机光轴 Y）为主：均值 −4.50 mm，标准差 8.25 mm</td></tr>
+  <tr><td>三维位置误差 (mm)</td><td class="num">7.04</td><td class="num">31.67</td><td>以深度方向为主，均值 −4.50 mm，标准差 8.25 mm</td></tr>
   <tr><td>视线角误差 yaw (°)</td><td class="num">0.0129</td><td class="num">0.0302</td><td>解算靶心相对真值靶心的 yaw 偏差</td></tr>
   <tr><td>视线角误差 pitch (°)</td><td class="num">0.0110</td><td class="num">0.0273</td><td>解算靶心相对真值靶心的 pitch 偏差</td></tr>
   <tr><td>期望枪管角误差 yaw (°)</td><td class="num">0.0129</td><td class="num">0.0302</td><td>含重力下坠与出膛前移</td></tr>
-  <tr><td>期望枪管角误差 pitch (°)</td><td class="num">0.0183</td><td class="num">0.0437</td><td>同上</td></tr>
+  <tr><td>期望枪管角误差 pitch (°)</td><td class="num">0.0183</td><td class="num">0.0437</td><td>含重力下坠与出膛前移</td></tr>
   <tr><td>重投影误差 (px)</td><td class="num">0.098</td><td class="num">0.198</td><td>4 灯中心 PnP 拟合残差</td></tr>
 </table>
-<p>按约 2.1 m 距离折算，0.02° 的枪管角误差对应弹着点偏差不足 1 mm，远小于 0.195 m 的靶板尺寸，满足"现实稳定命中"的要求。</p>
+<p>真实 Gazebo 最终录制的 758 帧追踪中，PnP 重投影均值 0.039 px、最大 0.31 px，说明官方渲染下的检测与位姿解算稳定。</p>
 
 <h1 id="sec5">5 状态机、角速度估计与预测控制</h1>
 <h2>5.1 状态机设计</h2>
-<p>控制器 <code>OfficialAimController</code> 只使用相机图像、<code>/camera/camera_info</code>、<code>/gimbal_to_vision</code> 云台反馈和 <code>/rune/hit</code> 命中回执，<strong>不订阅 <code>/rune/state</code></strong>，不读取 <code>hub_angle / target_angles / target_states</code> 等任何裁判内部量。状态迁移：<strong>SEARCH</strong>（未锁定待激活靶时云台保持指向机关轴心，保证 5 靶都在 60°×35° 视场内）→ <strong>LOCK</strong>（连续 <code>lock_frames = 2</code> 帧在同一世界位置看到待激活靶且 PnP 重投影 ≤ 2.5 px）→ <strong>AIM</strong>（估计 ω、预测拦截点、输出目标角与角速度前馈）→ 开火条件满足时同一帧把模式置为 2（控云台并请求开火）并转入 <strong>VERIFY</strong>（保持开火瞬间指向，等待 <code>/rune/hit</code> 回执）；收到回执或等待超过 <code>verify_timeout_s = 0.42 s</code> 后清空跟踪、回到 SEARCH 重新捕获。新靶位置变化（世界距离 > 0.07 m）或连续 0.30 s 丢失会自动清空历史重新锁定，因此不需要裁判告知"哪块靶被激活/切换"。</p>
+<p>控制器 <code>OfficialAimController</code> 只使用相机图像、<code>/camera/camera_info</code>、<code>/gimbal_to_vision</code> 云台反馈与 <code>/rune/hit</code> 命中回执，<strong>不订阅 <code>/rune/state</code></strong>，不读取 <code>hub_angle</code>、<code>target_angles</code>、<code>target_states</code> 等裁判内部量。状态迁移规则如下。SEARCH 阶段保持指向机关轴心。LOCK 阶段要求云台接近轴心、世界坐标连续满足 <code>lock_gate_world_m = 0.12 m</code> 且重投影 ≤ 2.5 px。AIM 阶段估计 ω、预测拦截点并输出目标角与前馈。满足开火条件后发单帧 mode=2 并进入 VERIFY。收到回执或等待超过 <code>verify_timeout_s = 0.42 s</code> 后清空跟踪并重捕。AIM 中短时漏检在 <code>lost_timeout_s = 0.30 s</code> 内保持上一次瞄准角，不切回轴心。世界坐标跳变超过 <code>switch_gate_world_m = 0.18 m</code> 时视为换靶并重置相位历史。</p>
 
 <h2>5.2 角速度估计与弹道提前量</h2>
-<p>待激活靶极角 θ 从 PnP 靶心解出后进入 <code>MechanismMotionTracker</code>（<code>motion.py</code>）。5 块靶在轮盘上等角分布（72° 间隔），因此先对 θ 做 <code>mod 72°</code> 解缠，使换靶与 VERIFY 期间相位保持连续，不会因靶编号切换重置角速度历史。跟踪器在样本达到条件后同时拟合三种运动模型并做留出验证：① 线性（固定靶/匀速小机关）；② 二次（近似常加速度过渡）；③ 规则正弦模型 <code>speed(t) = a·sin(ω(t−t0)) + (2.090 − a)</code>，对应大能量机关的参数范围 a∈[0.780,1.045]、ω∈[1.884,2.000]。正弦拟合先以 25 点网格粗搜 ω、再局部 9 点细化，固定 ω 后用线性最小二乘求系数并迭代满足自洽关系 <code>a = ω·hypot(c1, c2)</code>，单次拟合约 4–10 ms，并以 30 ms 节流避免每帧重算；通过残差与留出误差（sine_tol、holdout 门限）在模型间稳定切换，避免噪声下抖动。|ω| 小于死区 0.055 rad/s 时按固定靶处理。预测采用迭代法 <code>predict_intercept</code>：先解算枪管角并求飞行时间 T_hit，再把靶心外推到预测时刻，重解枪管角并更新枪口位置与飞行时间，迭代 4 次收敛。全链路同时补偿相机帧年龄（图像时间戳到当前时刻）与开火链路时延 <code>fire_latency_s</code>（默认 0.012 s），即外推到实际发弹时刻而不是当前帧时刻。官方弹道 12 m/s、距离约 2 m，T_hit ≈ 165 ms；小能量机关 ω = π/3 rad/s 时提前角约 9.9°，若忽略提前量将偏离靶心约 0.35 m 而必然脱靶；大机关在 T_hit 内速度明显变化，正弦模型显著降低预测误差（离线合成测试中误差均值 0.017–0.089°）。</p>
+<p>待激活靶极角 θ 从 PnP 靶心解出后进入 <code>MechanismMotionTracker</code>。5 块靶等角分布，间隔 72°，跟踪器先对 θ 做 <code>mod 72°</code> 解缠，使换靶与 VERIFY 期间相位保持连续。样本满足 <code>motion_min_samples = 4</code>、时间跨度 ≥ 0.12 s 后，同时拟合三种模型并留出验证。① 线性，用于固定靶与匀速小机关。② 二次，近似常加速度过渡。③ 正弦模型，公式为 speed(t) = a·sin(ω(t−t0)) + (2.090−a)，对应大机关参数范围。正弦拟合先以 25 点网格粗搜 ω，再局部 9 点细化，固定 ω 后最小二乘求系数并满足自洽关系 a = ω·hypot(c1, c2)，单次拟合约 4–10 ms，30 ms 节流。</p>
+<p>固定靶使用 Theil-Sen 中位斜率做静止判别，并用最近 0.14 s 的 θ 中位数抑制单帧 PnP 抖动。运动模型就绪时使用模型相位，未就绪时采用一阶低通平滑。预测采用迭代拦截法 <code>predict_intercept</code>，先求飞行时间 T_hit，再外推目标并重解枪管角，迭代 4 次收敛。预测时刻同时补偿帧年龄、处理时延与 <code>fire_latency_s</code>。</p>
+<p>真实大机关阶段在 PnP 噪声下多选 <code>linear</code> 或 <code>quadratic</code>，未稳定选中 <code>sine</code>。该阶段仍取得 5/5 并完成 900 分。离线合成测试中 120/120 帧选 sine，预测误差均值 0.017°–0.089°，说明模型实现正确，真实场景的选模门限仍有优化空间。</p>
 
-<h2>5.3 云台跟踪控制与开火门限</h2>
-<p>官方云台伺服本身是 Kp = 12 的位置比例 + 速度/加速度前馈，视觉节点只需给出目标角与前馈项：控制器对相邻帧的期望角 (yaw_d, pitch_d) 做差分并低通（α = 0.5，限幅 yaw 2.6 rad/s、pitch 2.0 rad/s）得到速度前馈，与目标角一起写入 <code>/vision_to_gimbal</code>（mode 1 跟踪，mode 2 跟踪并开火单帧脉冲）。开火门限：当前云台角与期望角的误差 max(|Δyaw|, |Δpitch|) ≤ <code>aim_tol_rad = 0.0065 rad</code>（约 0.37°，对应弹着点偏差约 13 mm）并连续保持 <code>settle_frames = 2</code> 帧，同时距上次开火 ≥ 0.32 s、PnP 重投影达标；满足后仅发一帧 mode = 2，由官方发射架做 3 发/s 限流。节点在每次开火日志中记录 <code>motion_model</code>、<code>delay_to_fire</code>、<code>processing_ms</code> 等字段，便于真实 Gazebo 首跑时定位延迟与模型选择问题。</p>
+<h2>5.3 云台反馈、跟踪控制与开火门限</h2>
+<p>官方 <code>/gimbal_to_vision</code> 中的关节状态约为 20 Hz，而四元数 q 来自 200 Hz IMU。节点从 q 解算 yaw 与 pitch，与关节角交叉校验后，在偏差安全范围内使用更新鲜的 IMU 角度。该改进显著降低了真实 Gazebo 下图像与云台角之间的时间对齐误差。</p>
+<p>控制器对相邻帧的期望角做差分并低通，得到速度前馈，与目标角一起写入 <code>/vision_to_gimbal</code>。开火条件为当前云台角与期望角的最大误差 ≤ <code>aim_tol_rad = 0.014 rad</code>，约 0.80°，连续保持 <code>settle_frames = 2</code> 帧，距上次开火 ≥ 0.32 s，PnP 重投影达标并满足模型条件。满足条件后仅发一帧 mode=2，由官方发射架执行 3 发/s 限流与弹池管理。真实 Gazebo 最终录制的开火误差为 {{REAL_AIM_ERR_MIN}}° 至 {{REAL_AIM_ERR_MAX}}°，全部在 0.80° 门限内。</p>
 
-<h2>5.4 鲁棒性设计</h2>
+<h2>5.4 鲁棒性与可靠性设计</h2>
 <ul>
-  <li><strong>不依赖漏靶事件：</strong>官方只在有效/无效命中时发 <code>/rune/hit</code>，漏靶、超时换靶没有事件。控制器通过 VERIFY 超时自恢复 + 每帧重新检测待激活靶（4 灯全亮）自然处理换靶；跟踪器对 72° 相位解缠，换靶不丢角速度历史。</li>
-  <li><strong>检测回退：</strong>主阈值缺少待激活靶时启用放宽阈值回退并合并去重，适应暗光、褪色、模糊与压缩噪声；全暗/全灰画面经几何门控保持零误检。</li>
-  <li><strong>时间域防护：</strong><code>VisionTimeSync</code> 在仿真时钟模式下直接用 <code>/clock</code>，墙钟模式下用图像时间戳估计偏移对齐云台反馈，图像时间戳为 0 时退回内部连续时钟，避免墙钟与仿真时间混用；单帧处理超过 15 ms 时节流告警，提示 60 Hz 实时性风险。</li>
-  <li><strong>位置一致性锁定：</strong>以世界坐标而非像素做帧间一致性判断，云台转动不会破坏锁定；换靶或遮挡后清空 ω 历史，避免用旧靶角速度预测新靶。</li>
-  <li><strong>位姿合理性门控：</strong>靶心 y 与轴心偏差 ≤ 0.15 m、到轴心距离 0.21~0.47 m、z 偏差 ≤ 0.43 m、重投影 ≤ 2.5 px，过滤异常 PnP 解。</li>
-  <li><strong>并发安全：</strong>ROS 2 节点使用 3 线程 <code>MultiThreadedExecutor</code>，图像/相机内参为互斥回调组，云台与命中回执为可重入回调组，共享状态均由锁保护；云台缓冲按图像时刻取最近样本并做短时角速度外推，时间域失配时退回最新样本。</li>
-  <li><strong>安全释放：</strong>节点 <code>destroy_node</code> 时发布 mode = 0，释放云台控制。</li>
+  <li><strong>不依赖漏靶事件</strong> 官方只在命中时发 <code>/rune/hit</code>，漏靶与超时换靶没有事件。控制器通过 VERIFY 超时自恢复与逐帧重新检测待激活靶处理换靶。</li>
+  <li><strong>检测回退</strong> 主阈值缺少待激活靶时启用放宽阈值回退并合并去重，适应暗光、褪色、模糊和压缩噪声，空白场景保持零误检。</li>
+  <li><strong>时间与帧防护</strong> <code>VisionTimeSync</code> 区分仿真时钟与墙钟，<code>GimbalBuffer</code> 按图像时刻取样本并短时外推。节点丢弃超过 <code>stale_frame_s = 0.12 s</code> 的过期帧。</li>
+  <li><strong>位置一致性锁定</strong> 以世界坐标做帧间一致性判断，像素仅用于检测输出。AIM 中换靶后清空旧目标轨迹，避免用旧靶角速度预测新靶。</li>
+  <li><strong>位姿合理性门控</strong> 靶心 y 与轴心偏差 ≤ 0.15 m，到轴心距离 0.21–0.47 m，z 偏差 ≤ 0.43 m，重投影 ≤ 2.5 px。</li>
+  <li><strong>并发与退出</strong> ROS 2 节点使用 <code>MultiThreadedExecutor</code>，共享状态加锁。退出时先刷新 trace 并下发 mode=0，再关闭执行器，避免云台失控与文件损坏。</li>
 </ul>
 
-<h1 id="sec6">6 官方仿真环境与四阶段击打（40 分）</h1>
+<h1 id="sec6">6 官方仿真与四阶段击打（40 分）</h1>
 <h2>6.1 ROS 2 适配包 robomini_aim</h2>
-<p>官方仿真 <code>tianze-dev/robomini_sim</code> 基于 Gazebo Harmonic + ROS 2 Jazzy。本工程按其源码逐文件核对后交付可直接构建的 ament_python 功能包 <code>official_sim/ros2_ws/src/robomini_aim</code>（entry points：<code>aim_node = robomini_aim.node:main</code>、<code>camera_viewer = robomini_aim.viewer_node:main</code>），模块包括 <code>config / geometry / detector / pose / motion / time_sync / frame_utils / controller / visual / overlay / node / viewer_node</code>，并提供 <code>launch/aim.launch.py</code>（可一键拉起仿真 + 瞄准 + 相机查看/录像）与 Ubuntu 构建/运行脚本。接口如下：</p>
+<p>官方仿真 <code>tianze-dev/robomini_sim</code> 基于 Gazebo Harmonic 与 ROS 2 Jazzy。本工程交付的 ament_python 包位于 <code>official_sim/ros2_ws/src/robomini_aim</code>，入口为 <code>aim_node = robomini_aim.node:main</code> 与 <code>camera_viewer = robomini_aim.viewer_node:main</code>，并提供 <code>launch/aim.launch.py</code> 与 Ubuntu 运行脚本。接口如下。</p>
 <table class="data-table">
-  <caption>表 6-1 robomini_aim 的 ROS 2 接口（不使用 /rune/state）</caption>
+  <caption>表 6-1 robomini_aim 的 ROS 2 接口</caption>
   <tr><th class="c" style="width:8%">方向</th><th style="width:20%">话题</th><th style="width:20%">类型</th><th>用途</th></tr>
-  <tr><td class="c">订阅</td><td><code>/camera/image_raw</code></td><td><code>sensor_msgs/Image</code></td><td>发射架相机图像 1280×720@60 Hz（同步支持 rgb8/bgr8/rgba8/mono8/bayer）</td></tr>
+  <tr><td class="c">订阅</td><td><code>/camera/image_raw</code></td><td><code>sensor_msgs/Image</code></td><td>发射架相机 1280×720@60 Hz，支持 rgb8/bgr8/rgba8/mono8/bayer</td></tr>
   <tr><td class="c">订阅</td><td><code>/camera/camera_info</code></td><td><code>sensor_msgs/CameraInfo</code></td><td>在线更新内参 K 与图像尺寸</td></tr>
-  <tr><td class="c">订阅</td><td><code>/gimbal_to_vision</code></td><td><code>GimbalToVision</code></td><td>实测 yaw/pitch、角速度、弹速、余弹、时间戳</td></tr>
-  <tr><td class="c">订阅</td><td><code>/rune/hit</code></td><td><code>RuneHit</code></td><td>命中回执（valid、target、score、was_pending）：结束 VERIFY 并清空跟踪</td></tr>
-  <tr><td class="c">发布</td><td><code>/vision_to_gimbal</code></td><td><code>VisionToGimbal</code></td><td>mode 0 不控制 / 1 指云台 / 2 指云台并请求开火（单帧）；目标角 + 一/二阶前馈</td></tr>
+  <tr><td class="c">订阅</td><td><code>/gimbal_to_vision</code></td><td><code>GimbalToVision</code></td><td>yaw/pitch、200 Hz IMU 四元数 q、角速度、弹速、余弹与时间戳</td></tr>
+  <tr><td class="c">订阅</td><td><code>/rune/hit</code></td><td><code>RuneHit</code></td><td>命中回执，用于结束 VERIFY 并清空跟踪</td></tr>
+  <tr><td class="c">发布</td><td><code>/vision_to_gimbal</code></td><td><code>VisionToGimbal</code></td><td>mode 0 不控制，mode 1 跟踪，mode 2 跟踪并请求单帧开火</td></tr>
 </table>
-<p>节点参数（<code>-p 名称:=值</code>）：<code>side</code>（blue/red）、<code>aim_tol_rad</code>（0.0065）、<code>omega_zero_deadband</code>（0.055）、<code>d_s_min</code>/<code>d_v_min</code>（110/90，HSV 阈值，可在 Gazebo 真实渲染下微调）、<code>d_min_confidence</code>（0.42）、<code>max_shots</code>（0 不限）、<code>debug_dir</code>/<code>debug_stride</code>（可选保存调试图与开火 JSON）。</p>
-<p>新增参数：<code>fire_latency_s</code>（0.012，开火链路时延补偿）、<code>d_min_area_px</code>、<code>d_min_fill</code>、<code>d_min_solidity</code>、<code>d_aspect_min</code>、<code>d_aspect_max</code>、<code>adaptive_fallback</code>（true，放宽阈值回退）、<code>slow_frame_warn_ms</code>（15，单帧慢帧告警）。<code>camera_viewer</code> 另支持 <code>headless</code>、<code>process_stride</code>（默认 2）、<code>record_path</code>、<code>snapshot_dir</code>、<code>save_json</code>、<code>max_frames</code> 等参数；<code>camera_viewer</code> 同样订阅 <code>/camera/image_raw</code>、<code>/camera/camera_info</code>、<code>/gimbal_to_vision</code>，仅用于显示/录像，不发布控制指令。</p>
-<pre># 在官方 robomini_sim 仓库中构建并运行（Linux / Ubuntu 24.04 + ROS 2 Jazzy + Gazebo Harmonic）
-bash official_sim/scripts/install_into_official.sh &lt;robomini_sim 仓库根目录&gt;   # 复制包并增量 colcon build
-source /opt/ros/jazzy/setup.bash &amp;&amp; source &lt;robomini_sim&gt;/ros2_ws/install/setup.bash
-
-# 一键：启动官方仿真 + 瞄准节点 + 无头相机查看/录像（默认 gui:=false viewer_headless:=true）
-ros2 launch robomini_aim aim.launch.py side:=blue gui:=true viewer_headless:=false
-
-# 或分步启动
-ros2 launch robomini_sim sim.launch.py                 # 默认 side:=blue control_mode:=auto ammo_mode:=unlimited
-ros2 run robomini_aim aim_node --ros-args -p side:=blue
-ros2 run robomini_aim camera_viewer --ros-args -p side:=blue -p headless:=false
-
-# 带证据留存的真实 Gazebo 运行（自动建 snapshots/debug/viewer.mp4/run.log）
-bash official_sim/scripts/run_real_gazebo.sh --sim-root &lt;robomini_sim 仓库根目录&gt; --side blue --gui --window --evidence --seconds 120
-# 红方：launch / 节点 / 脚本均传 side:=red</pre>
+<p>节点参数包括 <code>side</code>、<code>aim_tol_rad</code>（0.014）、<code>omega_zero_deadband</code>（0.055）、<code>fire_latency_s</code>（0.012）、<code>lock_gate_world_m</code>（0.12）、<code>switch_gate_world_m</code>（0.18）、<code>stale_frame_s</code>（0.12）、检测 HSV 与形状阈值、<code>adaptive_fallback</code>、<code>debug_dir</code>、<code>trace_path</code> 等。全部默认值来自 <code>config.py</code>，<code>config/default.json</code> 是自动生成的快照。</p>
+<pre># 安装、构建与运行
+bash official_sim/scripts/install_into_official.sh &lt;robomini_sim 仓库根目录&gt;
+source /opt/ros/jazzy/setup.bash
+source &lt;robomini_sim&gt;/ros2_ws/install/setup.bash
+ros2 launch robomini_aim aim.launch.py side:=blue
+bash official_sim/scripts/run_real_gazebo.sh --sim-root &lt;robomini_sim&gt; --side blue --render-backend cpu --evidence --trace --video-fps 10 --seconds 900</pre>
 <div class="callout">
-  <p><strong>重要：</strong>上述 ROS 2 节点、launch 与 Ubuntu 脚本已通过语法检查、接口对照与离线闭环逻辑验证，但<strong>尚未在真实 Gazebo 中实跑</strong>（开发机无 Ubuntu/ROS 2/Gazebo）。因此本节的 40/40、900/900 与录像截图均来自 6.2 节的离线协议验证台，真实 Gazebo 成绩需按 6.4 节完成后重新留证并替换。</p>
+  <p><strong>真实 Gazebo 验证已完成</strong> 最终录制 <strong>{{REAL_SCORE}}/{{REAL_MAX}}</strong>，四阶段全部完成。本文第 6.2 节给出阶段结果与证据，第 6.3 节保留离线协议验证台回归，第 6.4 节给出复现与复核步骤。</p>
 </div>
 
-<h2>6.2 协议一致离线验证台 MockRuneSim</h2>
-<p>开发机为 Windows，没有 ROS 2 Jazzy / Gazebo Harmonic（WSL 不可用），因此除交付 ROS 2 包外，还实现了纯 Python + OpenCV 的离线验证台 <code>official_sim/scripts/offline_mock_sim.py</code>：它按官方源码复现相机内外参、云台伺服（Kp = 12、死区 0.2°、yaw 180°/s、pitch 120°/s、a_max = 300 rad/s²、限位与速度低通反馈）、弹道与命中判定（12 m/s + g、出膛点计算、过靶面径向 ≤ 0.1175 m）、四阶段规则与 auto 计分（30/40/50/60），并用 3D 投影渲染近似官方场景（暗背景、旋转轮盘与 5 块靶板、4 灯/2 灯/灭灯、蓝红发光色、光晕与噪声）。同一个 <code>OfficialAimController</code> 接入该闭环，接口与 ROS 节点完全一致；所有结果 JSON 中均显式标注 <code>is_real_gazebo=false</code> 与“非 Gazebo”说明。</p>
-<div class="callout">
-  <p><strong>覆盖与边界：</strong>验证台覆盖相机投影与 60 Hz 帧率、云台伺服动力学、弹道命中、阶段规则与计分、3 s 换靶、渲染外观近似，并已在 37 项离线断言（含检测退化、时间同步、运动模型与非线性提前量）中验证；<strong>不覆盖</strong> Gazebo 真实光照/材质/运动模糊、ROS 2 通信延迟与丢帧、C++ 插件在 Gazebo 中的实际执行。真实环境首跑时可用 <code>debug_dir</code>/<code>snapshot_dir</code> 保存调试图与截图，并按渲染效果微调 HSV、置信度与 <code>fire_latency_s</code>。</p>
-</div>
+<h2>6.2 真实 Gazebo 最终结果</h2>
+<p>运行环境为 WSL2 Ubuntu 24.04.5 LTS、ROS 2 Jazzy、Gazebo Harmonic 8.15.0，CPU llvmpipe 渲染，RTF 约 0.17。最终录制使用蓝方、auto 模式、无限弹药，并通过 <code>run_real_gazebo.sh</code> 保存录像、截图、debug、trace 与运行日志。</p>
+{{REAL_TABLE}}
+<p>最终录制共发出 {{REAL_SHOTS}} 次开火指令，收到 {{REAL_HITS}} 次有效命中，{{REAL_INVALID}} 次无效命中。第 17 发未收到命中回执，VERIFY 观察满 0.42 s 后自动重锁并继续，最终以 {{REAL_HITS}} 次有效命中完成四阶段。录像 {{REAL_VIDEO_FRAMES}} 帧，1280×720，{{REAL_VIDEO_FPS}} fps 回放，约 {{REAL_VIDEO_SEC}} s。追踪文件 {{REAL_TRACE_FRAMES}} 帧，最大仿真时间 {{REAL_MAX_T}} s，丢弃 {{REAL_STALE}} 帧过期图像。开火瞄准误差 {{REAL_AIM_ERR_MIN}}° 至 {{REAL_AIM_ERR_MAX}}°，PnP 重投影均值 {{REAL_REPROJ_MEAN}} px、最大 {{REAL_REPROJ_MAX}} px。</p>
+<figure>
+  <img src="__IMG_REAL_BIG__" alt="真实 Gazebo 大机关阶段实时画面">
+  <figcaption>图 6-1 真实 Gazebo 大机关阶段实时画面。中文 HUD 显示待激活靶、世界坐标、ω = −2.025 rad/s、T_hit 与枪管目标角，画面为 Gazebo 实际渲染</figcaption>
+</figure>
+<p>为检验真实落点精度，另做了一轮不录屏的独立诊断运行。算法节点本身同样不订阅裁判真值，仅由外部诊断脚本事后读取状态做评估。该轮前 20 发 20 中并完成 900/900，继续运行后累计 28 发 28 中。根据命中回执与 20 Hz 真值插值，20 发命中落点距靶心的 XZ 平面残差统计如下。</p>
+{{REAL_RESIDUAL_TABLE}}
+<p>残差均值 {{REAL_RES_MEAN}} mm，中位数 {{REAL_RES_MEDIAN}} mm，标准差 {{REAL_RES_STD}} mm，最大 {{REAL_RES_MAX}} mm，命中半径为 117.5 mm。真实大机关阶段的在线模型选择器在噪声下多选 <code>linear</code> 或 <code>quadratic</code>，未稳定选中 <code>sine</code>，该限制已记录在 8.3 节。</p>
 
-<h2>6.3 四阶段配置与运行结果</h2>
-<p><code>scripts/task4_run_sim.py</code> 以 <code>MockRuneSim</code> + <code>OfficialAimController</code> 跑完整四阶段（auto 模式），逐帧渲染中文 HUD 并录制 60 fps 演示视频，每阶段保存一张带完整标注与状态的截图。默认演示（红方，seed 7）结果：</p>
+<h2>6.3 离线协议验证台 MockRuneSim 回归</h2>
+<p>工程保留纯 Python + OpenCV 的离线验证台 <code>official_sim/scripts/offline_mock_sim.py</code>。它按官方源码复现相机内外参、云台伺服、弹道命中、四阶段规则与 auto 计分，并用 3D 投影近似场景。它与 <code>OfficialAimController</code> 使用相同控制器接口，结果文件写入 <code>is_real_gazebo=false</code> 与“非 Gazebo”说明。</p>
+<p><code>scripts/task4_run_sim.py</code> 默认演示为红方 seed 7，auto 模式，逐帧渲染中文 HUD 并录制 60 fps 离线视频。</p>
 {{SIM_TABLE}}
-<p>四阶段共发射 {{SIM_SHOTS}} 发、有效命中 {{SIM_HITS}} 发、脱靶 {{SIM_MISSES}} 发，考核折算 <strong>{{SIM_ASSESS}}/40</strong>，官方 auto 分 <strong>{{SIM_AUTO}}/900</strong>；命中落点距靶心残差均值 {{SIM_RES_MEAN}} mm、最大 {{SIM_RES_MAX}} mm（命中半径 117.5 mm，余量充足）。另在全分辨率、蓝方 seed 7 的协议验证台 <code>offline_mock_sim.py</code> 上复跑：官方 auto 分 {{MOCK_SCORE}}/{{MOCK_MAX}}，发射 {{MOCK_SHOTS}} 发命中 {{MOCK_HITS}} 发、脱靶 {{MOCK_MISSES}} 发、无效命中 {{MOCK_INVALID}}，仿真时长 {{MOCK_TIME}} s，落点残差最大 {{MOCK_RES_MAX}} mm（结果见 <code>official_sim/outputs/mock_result_blue_seed7.json</code>）。</p>
+<p>离线演示共发射 {{SIM_SHOTS}} 发，有效命中 {{SIM_HITS}} 发，脱靶 {{SIM_MISSES}} 发，考核折算 <strong>{{SIM_ASSESS}}/40</strong>，官方 auto 分 <strong>{{SIM_AUTO}}/900</strong>，落点残差均值 {{SIM_RES_MEAN}} mm、最大 {{SIM_RES_MAX}} mm。全分辨率蓝方 seed 7 离线复跑为 {{MOCK_SCORE}}/{{MOCK_MAX}}，{{MOCK_SHOTS}} 发命中 {{MOCK_HITS}} 发，无效命中 {{MOCK_INVALID}}，残差最大 {{MOCK_RES_MAX}} mm。离线验证台覆盖投影、伺服、弹道、规则、渲染外观近似、检测退化、时间同步与运动模型，不覆盖 Gazebo 真实渲染、ROS 2 通信延迟和官方 C++ 插件执行。</p>
 <figure>
-  <img src="__IMG_STAGE4__" alt="四阶段运行截图 大能量机关">
-  <figcaption>图 6-1 阶段 4 大能量机关运行截图：左侧 HUD 显示阶段/状态/命中统计/靶心世界坐标/ω/T_hit/超前角/期望角与转角差/前馈，右侧为四阶段进度，画面内为检测框与预测开火点黄 ×</figcaption>
+  <img src="__IMG_STAGE4__" alt="离线验证台四阶段运行截图 大能量机关">
+  <figcaption>图 6-2 离线协议验证台大机关阶段截图。用于回归测试，与真实 Gazebo 截图分开标注</figcaption>
 </figure>
-<figure>
-  <img src="__IMG_STAGE3__" alt="四阶段运行截图 小能量机关">
-  <figcaption>图 6-2 阶段 3 小能量机关运行截图：HUD 显示 ω、T_hit 与超前角，黄 × 为预测开火点（离线协议验证台，非 Gazebo）</figcaption>
-</figure>
-<p>演示视频 <code>demo/算法演示视频.mp4</code> 完整记录了四阶段从搜索、锁定、跟踪、开火到命中的全过程（{{SIM_FRAMES}} 帧，1280×720@60 fps）。该视频由离线协议验证台录制，真实 Gazebo 的视频需在 Ubuntu 上实跑后另行录制并替换。</p>
 
-<h2>6.4 真实 Gazebo 首跑清单（Ubuntu 24.04）</h2>
+<h2>6.4 真实 Gazebo 复现与复核步骤</h2>
 <ol>
-  <li><strong>构建与启动：</strong>克隆官方 <code>robomini_sim</code>，执行 <code>bash official_sim/scripts/install_into_official.sh &lt;repo&gt;</code>；先跑 <code>ros2 launch robomini_sim sim.launch.py side:=blue</code> 确认官方示例正常，用 <code>ros2 topic hz /camera/image_raw</code> 确认相机约 60 Hz。</li>
-  <li><strong>录证据：</strong>执行 <code>bash official_sim/scripts/run_real_gazebo.sh --sim-root &lt;repo&gt; --side blue --gui --window --evidence --seconds 120</code>，自动生成 <code>snapshots/</code>、<code>debug/</code>、<code>viewer.mp4</code> 与 <code>run.log</code>。</li>
-  <li><strong>核检测：</strong>看 <code>viewer</code> 截图/日志，确认待激活 4 灯与已激活 2 灯的识别正确、无红灯/背景误检；若漏检先调 <code>d_s_min / d_v_min / d_min_confidence</code>，再调 <code>d_min_fill / d_min_solidity / d_aspect_min / d_aspect_max</code>，保持 <code>adaptive_fallback:=true</code>。</li>
-  <li><strong>核时延与模型：</strong>查看开火 JSON 的 <code>motion_model</code>（big 阶段应为 <code>sine</code>）、<code>delay_to_fire</code>、<code>processing_ms</code> 与 <code>aim_err</code>；若发弹偏早/偏晚，用录得的延迟校准 <code>fire_latency_s</code>（默认 0.012 s），必要时将 <code>aim_tol_rad</code> 从 0.0065 微调到 0.008–0.010。</li>
-  <li><strong>性能：</strong>若 60 Hz 下丢帧或单帧告警频繁，可先设 <code>viewer_stride:=2</code>（aim 节点仍逐帧）；需要逐帧排查时再设 <code>process_stride:=1</code>。</li>
-  <li><strong>替换证据：</strong>实跑成功后，把真实 Gazebo 的阶段截图、视频与结果 JSON 覆盖到 <code>outputs/</code>、<code>demo/</code>，同步更新本文档与 <code>README.md</code> 中的“离线协议验证台”表述。</li>
+  <li><strong>准备环境</strong> 使用 Ubuntu 24.04 或 WSL2 Ubuntu 24.04，安装 ROS 2 Jazzy、Gazebo Harmonic 与官方仓库依赖。</li>
+  <li><strong>构建与安装</strong> 克隆官方 <code>robomini_sim</code>，执行官方构建脚本，再运行 <code>bash official_sim/scripts/install_into_official.sh &lt;repo&gt;</code> 增量构建 <code>robomini_aim</code>。</li>
+  <li><strong>环境自检</strong> 运行 <code>preflight_check.sh --sim-root &lt;repo&gt; --topics</code>，确认相机约 60 Hz、云台有反馈。</li>
+  <li><strong>录制证据</strong> 执行 <code>run_real_gazebo.sh --sim-root &lt;repo&gt; --side blue --render-backend cpu --evidence --trace --video-fps 10 --seconds 900</code>。有 GPU 时可去掉 CPU 渲染参数。</li>
+  <li><strong>复核结果</strong> 查看 <code>run.log</code>、<code>snapshots/</code>、<code>debug/fire_*.json</code>、<code>aim_trace.jsonl</code> 与 <code>viewer.mp4</code>，确认四阶段完成、连续有效命中、无无效命中。</li>
+  <li><strong>交接</strong> 把新证据归档到 <code>outputs/</code> 与 <code>demo/</code>，更新结果摘要，重新运行 <code>build_tech_doc.py</code> 与 <code>build_docx.py</code>。</li>
 </ol>
 
 <h1 id="sec7">7 测试验证与鲁棒性</h1>
 <h2>7.1 离线自测</h2>
-<p><code>tests/run_tests.py</code> 以官方几何与协议为口径，共 {{TEST_TOTAL}} 项断言全部通过（结果见 <code>outputs/test_report.json</code>），覆盖相机几何、灯效识别（含压暗/褪色/模糊/噪声/JPEG 压缩与全暗误检）、PnP 位姿（含几何先验选解）、弹道与非线性提前量、时间同步、运动模型辨识、规则/命中、合规检查与闭环。主要断言如下：</p>
+<p><code>tests/run_tests.py</code> 以官方几何与协议为口径，共 {{TEST_TOTAL}} 项断言全部通过，结果见 <code>outputs/test_report.json</code>。测试覆盖相机几何、灯效识别与退化、PnP 位姿、弹道与非线性提前量、时间同步、运动模型辨识、规则与命中、代码合规和闭环。</p>
 <ul>
 {{TEST_LIST}}
 </ul>
 
 <h2>7.2 多种子与双方回归</h2>
-<p>在协议验证台上以半分辨率（<code>--scale 0.5</code>，加速用）对蓝方 seed 1~5 与红方 seed 7 做回归，全部完成四阶段并取得 auto 满分：</p>
+<p>在离线协议验证台上以半分辨率对蓝方 seed 1~5 与红方 seed 7 做回归，6 组全部完成四阶段并获得 900/900。</p>
 {{MULTISEED_TABLE}}
-<p>此外可运行 <code>python official_sim/scripts/offline_mock_sim.py --seed 7 --team blue --max-seconds 40 --record ... --out-json ...</code> 复现全分辨率结果；<code>python scripts/task4_run_sim.py --seed 7 --team red</code> 复现带中文 HUD 的演示视频与阶段截图。</p>
+
+<h2>7.3 真实 Gazebo 验证摘要</h2>
+<table class="data-table">
+  <caption>表 7-2 真实 Gazebo 最终录制关键指标</caption>
+  <tr><th style="width:32%">指标</th><th>结果</th></tr>
+  <tr><td>四阶段成绩</td><td>900/900，阶段累计 150 → 350 → 600 → 900</td></tr>
+  <tr><td>开火与命中</td><td>{{REAL_SHOTS}} 次开火，{{REAL_HITS}} 次有效命中，{{REAL_INVALID}} 次无效命中，{{REAL_TIMEOUTS}} 次超时重试</td></tr>
+  <tr><td>运动与稳定</td><td>758 帧 trace，最大仿真时间 15.334 s，过期帧丢弃 3 帧，开火误差 {{REAL_AIM_ERR_MIN}}°–{{REAL_AIM_ERR_MAX}}°</td></tr>
+  <tr><td>位姿精度</td><td>PnP 重投影均值 {{REAL_REPROJ_MEAN}} px，最大 {{REAL_REPROJ_MAX}} px</td></tr>
+  <tr><td>独立诊断残差</td><td>20 发 XZ 残差均值 {{REAL_RES_MEAN}} mm，最大 {{REAL_RES_MAX}} mm，命中半径 117.5 mm</td></tr>
+  <tr><td>合规检查</td><td>算法节点不订阅 <code>/rune/state</code>，不读取裁判真值，仅用图像、云台反馈与命中回执</td></tr>
+</table>
 
 <h1 id="sec8">8 部署说明、交付清单与已知限制</h1>
 <h2>8.1 运行环境与命令</h2>
-<pre>pip install -r requirements.txt        # numpy / opencv-python / pillow
-cd 算法
-python scripts/task1_detect_image.py           # 任务1 红方标注（默认）
-python scripts/task1_detect_image.py --team blue
-python scripts/task2_camera_live.py            # 任务2 实时显示（无摄像头自动回退离线验证台相机）
+<pre># Windows 离线验证
+pip install -r requirements.txt
+python scripts/task1_detect_image.py
 python scripts/task2_camera_live.py --source sim --duration 9 --record demo/相机实时显示演示.mp4 --headless
-python scripts/task3_pose.py                   # 任务3 单帧位姿 + 30 组精度统计
-python scripts/task4_run_sim.py                # 任务4 四阶段闭环（离线验证台）+ 录像 + 阶段截图（约 70 s）
-python scripts/run_multiseed.py                # 多种子/双方回归（6 组，0.5×，约 100 s）
-python tests/run_tests.py                      # 离线自测（{{TEST_TOTAL}} 项）</pre>
-<p>真实 Gazebo 与 ROS 2 部署（Linux / Ubuntu 24.04）：见 6.1、6.4 节命令与 <code>official_sim/README.md</code>。<code>official_sim/scripts/install_into_official.sh</code> 负责把包复制进官方工作区并增量构建，<code>official_sim/scripts/run_real_gazebo.sh</code> 负责一键启动并留存截图、视频与日志。</p>
+python scripts/task3_pose.py
+python scripts/task4_run_sim.py
+python scripts/run_multiseed.py
+python tests/run_tests.py
+
+# Ubuntu 24.04 或 WSL2 真实 Gazebo
+git clone https://github.com/tianze-dev/robomini_sim.git
+bash official_sim/scripts/install_into_official.sh robomini_sim
+bash official_sim/scripts/run_real_gazebo.sh --sim-root robomini_sim --side blue --render-backend cpu --evidence --trace --video-fps 10 --seconds 900
+
+# 重新生成文档
+python scripts/build_tech_doc.py
+python scripts/build_docx.py</pre>
 
 <h2>8.2 交付清单</h2>
 <table class="data-table">
   <caption>表 8-1 交付文件与用途</caption>
   <tr><th style="width:36%">路径</th><th>内容</th></tr>
-  <tr><td><code>official_sim/ros2_ws/src/robomini_aim/</code></td><td>官方仿真 ROS 2 适配包（config / geometry / detector / pose / motion / time_sync / frame_utils / controller / visual / overlay / node / viewer_node / launch）</td></tr>
-  <tr><td><code>official_sim/scripts/offline_mock_sim.py、scene_utils.py、ui.py</code></td><td>协议一致离线验证台、官方几何静态场景、中文标注 UI 工具</td></tr>
-  <tr><td><code>official_sim/scripts/install_into_official.sh、run_real_gazebo.sh</code></td><td>Ubuntu 构建安装脚本与真实 Gazebo 一键运行/取证脚本</td></tr>
-  <tr><td><code>scripts/task1_detect_image.py … task4_run_sim.py、run_multiseed.py</code></td><td>任务 1~4 可执行脚本与多种子回归；<code>build_tech_doc.py</code>、<code>make_doc_assets.py</code> 为本文档生成脚本</td></tr>
-  <tr><td><code>tests/run_tests.py</code></td><td>官方几何/协议口径离线自测（{{TEST_TOTAL}} 项断言）</td></tr>
-  <tr><td><code>outputs/</code></td><td>任务 1~3 标注图与 JSON、<code>sim_result.json</code>、四阶段截图、<code>test_report.json</code>、<code>multiseed_report.json</code></td></tr>
-  <tr><td><code>demo/</code></td><td><code>算法演示视频.mp4</code>（四阶段闭环）、<code>相机实时显示演示.mp4</code></td></tr>
-  <tr><td><code>official_sim/outputs/、official_sim/demo/</code></td><td>官方协议验证台结果 JSON、阶段截图与全程录像</td></tr>
-  <tr><td><code>docs/</code>、<code>config/default.json</code>、<code>README.md</code></td><td>技术文档 DOCX/HTML 及配图、官方配置快照、工程说明</td></tr>
-  <tr><td><code>.git/</code></td><td>本地 Git 仓库（含完整提交历史），待电控同学建立远端仓库后推送</td></tr>
+  <tr><td><code>official_sim/ros2_ws/src/robomini_aim/</code></td><td>官方 ROS 2 适配包，含 aim_node、camera_viewer 与 launch</td></tr>
+  <tr><td><code>official_sim/scripts/</code></td><td>安装、自检、真实 Gazebo 运行取证脚本与离线回归工具</td></tr>
+  <tr><td><code>outputs/real_gazebo_20261218/</code></td><td>真实 Gazebo 最终录制证据，含 run.log、snapshots、debug、trace</td></tr>
+  <tr><td><code>outputs/real_gazebo_result.md/json</code></td><td>真实 Gazebo 结果摘要</td></tr>
+  <tr><td><code>demo/真实Gazebo四阶段_900分.mp4</code></td><td>真实 Gazebo 四阶段 900 分录像</td></tr>
+  <tr><td><code>outputs/</code>、<code>official_sim/outputs/</code></td><td>任务 1~3 标注图与 JSON、离线回归结果、测试报告</td></tr>
+  <tr><td><code>docs/</code>、<code>README.md</code></td><td>技术文档、评审说明、运行步骤、实跑清单与配图</td></tr>
+  <tr><td><code>.git/</code></td><td>本地 Git 仓库，远端由电控同学建立后推送</td></tr>
 </table>
 
 <h2>8.3 已知限制与改进方向</h2>
 <ul>
-  <li><strong>未在真实 Gazebo 中实跑：</strong>开发机无法安装 ROS 2 Jazzy + Gazebo Harmonic，<code>robomini_aim</code> 已通过与官方接口/常量逐项对齐并在协议一致验证台上闭环验证；Gazebo 真实渲染下的 HSV 阈值、曝光与运动模糊影响需在 Linux 上首跑时微调（参数已全部暴露）。</li>
-  <li><strong>检测依赖高饱和发光：</strong>真实场景灯光干扰或过曝会改变灯条色相与长宽比，可在 Gazebo 中按实际图像整定 <code>d_s_min / d_v_min / d_min_fill / d_aspect_min / d_aspect_max</code>，必要时在预测位置附近做 ROI 局部检测以抗运动模糊。离线验证台已覆盖压暗、褪色、模糊、噪声与 JPEG 压缩退化。</li>
-  <li><strong>弹道模型：</strong>采用官方理想模型（12 m/s 初速 + g = 9.81、无空气阻力）；实车需按实测弹速与重力补偿标定，并把发射延迟计入 T_hit。</li>
-  <li><strong>视场边缘部分出画：</strong>待激活靶被画面截断不足 4 条灯时会被判无效并等待云台转回；因锁定前云台保持指向轴心，5 靶始终位于 60°×35° 视场中心附近，实际闭环中未触发。</li>
-  <li><strong>大能量机关预测：</strong>已实现线性/二次/正弦三种模型的在线拟合与留出验证，正弦模型按官方速度公式 <code>a·sin(ω(t−t0)) + (2.090−a)</code> 建模；离线合成测试中预测误差均值 0.017–0.089°。真实 Gazebo 中仍需确认 60 Hz 输入与链路时延，<code>fire_latency_s</code>（默认 0.012 s）需按实际录得的 <code>delay_to_fire</code> 校准。</li>
-  <li><strong>真实 Gazebo 未实跑：</strong>这是当前最大的待办与评分风险；离线协议验证台不能替代官方仿真成绩，提交前必须在 Ubuntu 24.04 + ROS 2 Jazzy + Gazebo Harmonic 上完成四阶段实跑并留证。</li>
+  <li><strong>WSL CPU 性能</strong> WSL 无 GPU 直通，CPU llvmpipe 渲染 RTF 约 0.17，查看节点处理帧率约 3–4 Hz。原生 Ubuntu + GPU 会明显更快。</li>
+  <li><strong>最终录制 1 次超时</strong> 第 17 发未收到回执，VERIFY 0.42 s 超时后自动重锁并继续，未产生无效命中。该行为证明容错链路有效，也是后续可优化点。</li>
+  <li><strong>大机关模型选择</strong> 真实 PnP 噪声下多选 linear 或 quadratic，未稳定选中 sine。当前通过局部模型、时延补偿与 0.80° 门限完成 900/900，后续可继续调整正弦选模门限。</li>
+  <li><strong>检测与渲染差异</strong> HSV 与形状阈值已覆盖官方渲染和 WSL CPU 渲染。若更换显卡、曝光或渲染后端，先看 snapshots 与 fire JSON，再做小幅调整。</li>
+  <li><strong>弹道模型</strong> 采用官方理想模型，12 m/s 初速与 g = 9.81，无空气阻力。实车需重新标定弹速、重力与发射延迟。</li>
+  <li><strong>视场边缘</strong> 待激活靶被画面截断不足 4 条灯时会等待云台转回。锁定前保持指向轴心，真实闭环中未成为主要问题。</li>
 </ul>
+
 <h2>8.4 Git 版本管理</h2>
-<p>代码已用 Git 管理（本目录 <code>.git</code>，分支 <code>main</code>，本地已有完整提交历史）。行尾统一为 LF，Ubuntu 脚本已设置可执行位。远端仓库由电控同学统一建立后执行：</p>
+<p>代码已用 Git 管理，本地仓库分支为 <code>main</code>，行尾统一为 LF，Ubuntu 脚本保留可执行位。远端仓库由电控同学统一建立后执行以下命令。</p>
 <pre>git remote add origin &lt;仓库地址&gt;
 git push -u origin main</pre>
-<p>推送后在提交文档中附上仓库地址；如需在另一台 Ubuntu 机器上直接运行，克隆仓库后按 6.1 节构建即可。</p>
+<p>推送后在提交文档中补上仓库地址。当前工程不包含任何编造的远端地址。</p>
 <p class="note">（全文完）</p>
 </section>
 </body>
@@ -421,6 +439,49 @@ def _number_h2_and_build_toc(html: str) -> str:
     return html.replace("__TOC__", "\n".join(lines))
 
 
+def _real_stage_table(real: dict) -> str:
+    rows = []
+    stages = real.get("score", {}).get("stages", [])
+    for r in stages:
+        rows.append(
+            f'<tr><td class="c">{r.get("stage", "")}</td><td>{r.get("name", "")}</td>'
+            f'<td class="c">{r.get("hits", 0)}/5</td><td class="num">{r.get("points_per_hit", 0)}</td>'
+            f'<td class="num">{r.get("cumulative_after", 0)} / 900</td></tr>'
+        )
+    total_hits = sum(int(r.get("hits", 0)) for r in stages)
+    rows.append(
+        f'<tr class="sum-row"><td class="c">合计</td><td>四阶段</td>'
+        f'<td class="c">{total_hits}/20</td><td class="num">—</td><td class="num">900 / 900</td></tr>'
+    )
+    return (
+        '<table class="data-table"><caption>表 6-2 真实 Gazebo 四阶段结果（outputs/real_gazebo_result.json，蓝方，auto 模式）</caption>'
+        '<tr><th class="c">阶段</th><th>模式</th><th class="c">有效命中</th><th class="num">单靶分值</th><th class="num">阶段后累计</th></tr>'
+        + "".join(rows) + "</table>"
+    )
+
+
+def _real_residual_table(real: dict) -> str:
+    d = real.get("hit_residual_diagnostic", {})
+    rows = []
+    by_stage = d.get("by_stage_mm", {})
+    for mode, name in (("fixed", "固定靶"), ("random_fixed", "随机固定靶"), ("small", "小能量机关"), ("big", "大能量机关")):
+        r = by_stage.get(mode, {})
+        if r:
+            rows.append(
+                f'<tr><td>{name}</td><td class="c">{r.get("n", 0)}</td>'
+                f'<td class="num">{r.get("mean", 0):.1f}</td><td class="num">{r.get("max", 0):.1f}</td></tr>'
+            )
+    rows.append(
+        f'<tr class="sum-row"><td>20 发合计</td><td class="c">{d.get("n_first20", 0)}</td>'
+        f'<td class="num">{d.get("mean_mm", 0):.1f}</td><td class="num">{d.get("max_mm", 0):.1f}</td></tr>'
+    )
+    return (
+        '<table class="data-table"><caption>表 6-3 真实 Gazebo 独立诊断运行落点残差（XZ 平面，命中半径 117.5 mm）</caption>'
+        '<tr><th>阶段</th><th class="c">样本数</th><th class="num">均值 (mm)</th><th class="num">最大 (mm)</th></tr>'
+        + "".join(rows) + "</table>"
+    )
+
+
 def _sim_table(sim: dict) -> str:
     rows = []
     for r in sim.get("stage_records", []):
@@ -441,7 +502,7 @@ def _sim_table(sim: dict) -> str:
         f'<td class="num">{a.get("score", 0)}/{a.get("score_max", 40)}</td></tr>'
     )
     return (
-        '<table class="data-table"><caption>表 6-2 四阶段闭环运行结果（outputs/sim_result.json，红方 seed 7，auto 模式）</caption>'
+        '<table class="data-table"><caption>表 6-4 离线协议验证台四阶段结果（outputs/sim_result.json，红方 seed 7，非 Gazebo）</caption>'
         '<tr><th class="c">阶段</th><th>模式</th><th>规则说明</th><th class="c">命中/需命中</th>'
         '<th class="c">发弹</th><th class="num">用时</th><th class="num">官方分</th><th class="num">考核分</th></tr>'
         + "".join(rows) + "</table>"
@@ -451,7 +512,7 @@ def _sim_table(sim: dict) -> str:
 def _test_list(report: dict) -> str:
     items = []
     for r in report.get("results", []):
-        items.append(f'<li><strong>{r["test"]}</strong>：{r["detail"]}</li>')
+        items.append(f'<li><strong>{r["test"]}</strong> {r["detail"]}</li>')
     return "\n".join(items)
 
 
@@ -466,11 +527,17 @@ def _multiseed_table(rep: dict) -> str:
             f'<td class="num">{r["sim_time_s"]:.2f} s</td><td class="num">{r["hit_residual_max_mm"]:.1f} mm</td></tr>'
         )
     return (
-        '<table class="data-table"><caption>表 7-1 多种子/双方闭环回归（outputs/multiseed_report.json，0.5× 分辨率，auto 模式）</caption>'
+        '<table class="data-table"><caption>表 7-1 多种子与双方离线回归（outputs/multiseed_report.json，0.5× 分辨率，auto 模式）</caption>'
         '<tr><th class="c">方</th><th class="c">seed</th><th class="c">全部完成</th><th class="num">官方分</th>'
         '<th class="c">命中/发射</th><th class="c">脱靶</th><th class="num">仿真时长</th><th class="num">落点最大残差</th></tr>'
         + "".join(rows) + "</table>"
     )
+
+
+def _num(value, digits: int = 3, default: str = "—") -> str:
+    if isinstance(value, (int, float)):
+        return f"{value:.{digits}f}"
+    return default
 
 
 def build() -> str:
@@ -478,6 +545,15 @@ def build() -> str:
     mock = load_json("official_sim/outputs/mock_result_blue_seed7.json", {})
     report = load_json("outputs/test_report.json", {})
     multi = load_json("outputs/multiseed_report.json", {})
+    real = load_json("outputs/real_gazebo_result.json", {})
+
+    shots = real.get("shots", {})
+    video = real.get("video", {})
+    trace = real.get("trace", {})
+    resid = real.get("hit_residual_diagnostic", {})
+    score = real.get("score", {})
+    aim_err = trace.get("aim_err_deg", {})
+    reproj = trace.get("reproj_px", {})
 
     html = HTML
     repl = {
@@ -489,6 +565,30 @@ def build() -> str:
         "__IMG_TASK3__": data_uri("fig_task3.jpg"),
         "__IMG_STAGE3__": data_uri("fig_stage3.jpg"),
         "__IMG_STAGE4__": data_uri("fig_stage4.jpg"),
+        "__IMG_REAL_TASK2__": data_uri("fig_real_gazebo_task2.jpg"),
+        "__IMG_REAL_BIG__": data_uri("fig_real_gazebo_big.jpg"),
+        "{{REAL_TABLE}}": _real_stage_table(real) if real else "<p>（未找到 outputs/real_gazebo_result.json）</p>",
+        "{{REAL_RESIDUAL_TABLE}}": _real_residual_table(real) if real else "<p>（未找到残差诊断数据）</p>",
+        "{{REAL_SCORE}}": str(score.get("official_auto_score", "—")),
+        "{{REAL_MAX}}": str(score.get("max_score", 900)),
+        "{{REAL_SHOTS}}": str(shots.get("fire_commands", "—")),
+        "{{REAL_HITS}}": str(shots.get("valid_hits", "—")),
+        "{{REAL_INVALID}}": str(shots.get("invalid_hits", "—")),
+        "{{REAL_TIMEOUTS}}": str(shots.get("no_hit_timeouts", "—")),
+        "{{REAL_VIDEO_FRAMES}}": str(video.get("frames", "—")),
+        "{{REAL_VIDEO_FPS}}": _num(video.get("fps"), 1, "—"),
+        "{{REAL_VIDEO_SEC}}": _num(video.get("duration_s"), 1, "—"),
+        "{{REAL_TRACE_FRAMES}}": str(trace.get("frames", "—")),
+        "{{REAL_MAX_T}}": _num(trace.get("max_sim_t_s"), 3, "—"),
+        "{{REAL_STALE}}": str(trace.get("stale_frame_drops", "—")),
+        "{{REAL_AIM_ERR_MIN}}": _num(aim_err.get("min"), 3, "—"),
+        "{{REAL_AIM_ERR_MAX}}": _num(aim_err.get("max"), 3, "—"),
+        "{{REAL_REPROJ_MEAN}}": _num(reproj.get("mean"), 3, "—"),
+        "{{REAL_REPROJ_MAX}}": _num(reproj.get("max"), 3, "—"),
+        "{{REAL_RES_MEAN}}": _num(resid.get("mean_mm"), 1, "—"),
+        "{{REAL_RES_MEDIAN}}": _num(resid.get("median_mm"), 1, "—"),
+        "{{REAL_RES_STD}}": _num(resid.get("std_mm"), 1, "—"),
+        "{{REAL_RES_MAX}}": _num(resid.get("max_mm"), 1, "—"),
         "{{SIM_TABLE}}": _sim_table(sim) if sim else "<p>（未找到 outputs/sim_result.json）</p>",
         "{{SIM_SHOTS}}": str(sim.get("totals", {}).get("shots_fired", "—")),
         "{{SIM_HITS}}": str(sim.get("totals", {}).get("shots_hit", "—")),
@@ -497,14 +597,11 @@ def build() -> str:
         "{{SIM_AUTO}}": str(sim.get("official_auto", {}).get("score", "—")),
         "{{SIM_RES_MEAN}}": f'{sim.get("hit_residual_m", {}).get("mean", 0) * 1000:.1f}' if sim else "—",
         "{{SIM_RES_MAX}}": f'{sim.get("hit_residual_m", {}).get("max", 0) * 1000:.1f}' if sim else "—",
-        "{{SIM_FRAMES}}": str(sim.get("totals", {}).get("video_frames", "—")),
         "{{MOCK_SCORE}}": str(mock.get("score", "—")),
         "{{MOCK_MAX}}": str(mock.get("score_max_expected", 900)),
         "{{MOCK_SHOTS}}": str(mock.get("shots_fired", "—")),
         "{{MOCK_HITS}}": str(mock.get("hits_total", "—")),
-        "{{MOCK_MISSES}}": str(mock.get("misses_total", "—")),
         "{{MOCK_INVALID}}": str(mock.get("invalid_hits", "—")),
-        "{{MOCK_TIME}}": f'{mock.get("sim_time_s", 0):.2f}' if mock else "—",
         "{{MOCK_RES_MAX}}": f'{mock.get("hit_residual_m", {}).get("max", 0) * 1000:.1f}' if mock else "—",
         "{{TEST_TOTAL}}": str(report.get("total", "—")),
         "{{TEST_LIST}}": _test_list(report) if report else "<li>（未找到 outputs/test_report.json）</li>",

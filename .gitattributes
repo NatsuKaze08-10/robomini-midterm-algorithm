@@ -1,0 +1,17 @@
+# 统一以 LF 存储和检出文本文件，避免在 Windows 上编辑后在 WSL/Ubuntu 出现 CRLF 导致脚本执行失败
+* text=auto eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.xml text eol=lf
+*.sdf text eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.mp4 binary
+*.zip binary
+*.ttc binary
+*.so binary

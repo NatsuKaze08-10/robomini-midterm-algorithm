@@ -50,22 +50,22 @@
     {
       "test": "pose.position_accuracy",
       "pass": true,
-      "detail": "三维位置误差均值 6.40 mm / 最大 18.71 mm（以深度方向为主）"
+      "detail": "三维位置误差均值 6.37 mm / 最大 18.35 mm（以深度方向为主）"
     },
     {
       "test": "pose.theta_accuracy",
       "pass": true,
-      "detail": "极角 θ 误差均值 0.1820° / 最大 0.5219°"
+      "detail": "极角 θ 误差均值 0.1794° / 最大 0.5128°"
     },
     {
       "test": "pose.aim_angle_accuracy",
       "pass": true,
-      "detail": "期望枪管 yaw 误差均值 0.0183° / 最大 0.0425°；pitch 均值 0.0275° / 最大 0.0801°"
+      "detail": "期望枪管 yaw 误差均值 0.0181° / 最大 0.0417°；pitch 均值 0.0273° / 最大 0.0788°"
     },
     {
       "test": "pose.reproj",
       "pass": true,
-      "detail": "重投影误差均值 0.089 px / 最大 0.270 px"
+      "detail": "重投影误差均值 0.088 px / 最大 0.269 px"
     },
     {
       "test": "ballistic.static_aim",
@@ -180,12 +180,12 @@
     {
       "test": "closed_loop.four_stages",
       "pass": true,
-      "detail": "官方协议离线闭环（蓝方 seed 7，0.5× 加速）：四阶段完成，官方 auto 分 900/900，发射 20 命中 20 脱靶 0，仿真 10.17 s（计算耗时 17.5 s）"
+      "detail": "官方协议离线闭环（蓝方 seed 7，0.5× 加速）：四阶段完成，官方 auto 分 900/900，发射 20 命中 20 脱靶 0，仿真 9.42 s（计算耗时 13.3 s）"
     },
     {
       "test": "closed_loop.hit_residual",
       "pass": true,
-      "detail": "各阶段：fixed 5/5 2.50s, random_fixed 5/5 2.33s, small 5/5 2.43s, big 5/5 2.88s；命中落点距靶心残差最大 29.9 mm（门限 117.5 mm）"
+      "detail": "各阶段：fixed 5/5 2.30s, random_fixed 5/5 2.30s, small 5/5 2.32s, big 5/5 2.48s；命中落点距靶心残差最大 43.9 mm（门限 117.5 mm）"
     }
   ]
 }

@@ -1,0 +1,81 @@
+{
+  "frame": 192,
+  "t_image": 3.6,
+  "shots": 6,
+  "gimbal_capture": {
+    "yaw": 0.15578665471464354,
+    "pitch": 0.3177973796187622,
+    "yaw_vel": 0.244026,
+    "pitch_vel": 0.37887,
+    "stamp": 3.6,
+    "valid": true
+  },
+  "gimbal_now": {
+    "yaw": 0.1618334135232971,
+    "pitch": 0.318147232497323,
+    "stamp": 3.6290000000000004,
+    "valid": true
+  },
+  "command": {
+    "mode": 2,
+    "yaw": 0.17345373518696675,
+    "pitch": 0.31071198834893954,
+    "yaw_vel": -0.003710372729889852,
+    "pitch_vel": 0.018773577508954038
+  },
+  "processing_ms": 28.74,
+  "debug": {
+    "state": "VERIFY",
+    "t": 3.6,
+    "shots": 5,
+    "pose_ok": true,
+    "omega": -0.2321,
+    "omega_ready": true,
+    "aim_err": 0.01162,
+    "fire": true,
+    "motion_model": "quadratic",
+    "omega_accel": -1.8687,
+    "processing_latency_s": 0.029,
+    "pose": {
+      "center_world": [
+        -0.32501,
+        -0.16577,
+        0.99902
+      ],
+      "theta_rad": 2.92646,
+      "radius_m": 0.33268,
+      "reproj_px": 0.0384,
+      "det_conf": 0.9749
+    },
+    "lock_count": 17,
+    "theta_rad": 2.92646,
+    "theta_used": 2.9324,
+    "center_world": [
+      -0.32501,
+      -0.16577,
+      0.99902
+    ],
+    "reproj_px": 0.0384,
+    "motion_rmse": 0.01102,
+    "omega_use": 0.0,
+    "static": true,
+    "moving": false,
+    "motion_ok": true,
+    "yaw_des": 0.17345,
+    "pitch_des": 0.31071,
+    "yaw_err": 0.01162,
+    "pitch_err": -0.00744,
+    "settle": 2,
+    "ff": [
+      -0.0037,
+      0.0188
+    ],
+    "t_hit": 0.1636,
+    "delay_to_fire": 0.041,
+    "P_pred": [
+      -0.3424,
+      -0.116,
+      1.0007
+    ]
+  }
+}

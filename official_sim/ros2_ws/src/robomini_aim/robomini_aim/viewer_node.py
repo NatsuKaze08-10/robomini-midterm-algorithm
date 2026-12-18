@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import signal
 import threading
 import time
 from collections import deque
@@ -23,7 +24,7 @@ import cv2
 import numpy as np
 import rclpy
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
-from rclpy.executors import MultiThreadedExecutor
+from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import CameraInfo, Image
@@ -36,7 +37,7 @@ from .detector import STATE_ACTIVATED, STATE_STANDBY, OfficialDetector
 from .frame_utils import image_msg_to_bgr, stamp_to_sec
 from .geometry import predict_intercept, wrap_pi
 from .motion import MechanismMotionTracker
-from .overlay import draw_scene
+from .overlay import draw_scene, has_cjk_font
 from .pose import solve_target_pose
 from .time_sync import GimbalBuffer, VisionTimeSync
 
@@ -137,10 +138,11 @@ class CameraViewerNode(Node):
         self._frame_idx = 0
         self._recv_idx = 0
         self._fps = FpsMeter()
-        self._window_name = "robomini_aim · 实时相机 / 灯效 / 位姿"
+        self._window_name = ("robomini_aim · 实时相机 / 灯效 / 位姿" if has_cjk_font()
+                             else "robomini_aim | Live camera + detection + pose")
         self._window_ready = False
         self._writer: Optional[cv2.VideoWriter] = None
-        self._last_video_write = 0.0
+        self._video_written = 0
         self._last_snapshot = -1e9
         self._last_status_write = -1e9
         self._last_log = -1e9
@@ -183,13 +185,18 @@ class CameraViewerNode(Node):
             rclpy.shutdown()
 
     def close(self) -> None:
-        if self._writer is not None:
+        writer = self._writer
+        self._writer = None
+        if writer is not None:
             try:
-                self._writer.release()
-                self.get_logger().info(f"已保存录像: {self.output_video}")
+                writer.release()
             except Exception:  # noqa: BLE001
                 pass
-            self._writer = None
+            try:
+                self.get_logger().info(
+                    f"已保存录像: {self.output_video}（{self._video_written} 帧 @ {self.video_fps:.1f} fps）")
+            except Exception:  # noqa: BLE001
+                pass
         if self._window_ready:
             try:
                 cv2.destroyAllWindows()
@@ -311,39 +318,64 @@ class CameraViewerNode(Node):
         n_act = sum(1 for d in dets if d.state == STATE_ACTIVATED)
         fps = self._fps.tick()
         H, W = bgr.shape[:2]
+        cjk = has_cjk_font()
+        def _t(zh: str, en: str) -> str:
+            return zh if cjk else en
         hud: List[str] = [
-            f"ROS 2 /camera/image_raw   {W}×{H}   处理帧率 {fps:4.1f} FPS   帧号 {self._frame_idx:05d}",
-            f"检出：待激活 {n_sb} 个 · 已激活 {n_act} 个",
+            _t(f"ROS 2 /camera/image_raw   {W}×{H}   处理帧率 {fps:4.1f} FPS   帧号 {self._frame_idx:05d}",
+               f"ROS 2 /camera/image_raw  {W}x{H}  {fps:4.1f} FPS  frame {self._frame_idx:05d}"),
+            _t(f"检出：待激活 {n_sb} 个 · 已激活 {n_act} 个",
+               f"Detected: PENDING {n_sb} | ACTIVE {n_act}"),
         ]
         if best_standby is not None:
             p = poses[best_standby]
             a = aims[best_standby]
             c = a["center_world"]
             hud += [
-                f"[OK] 待激活靶 #{best_standby + 1}: P=({c[0]:+.3f}, {c[1]:+.3f}, {c[2]:+.3f}) m  "
-                f"θ={math.degrees(a['theta_rad']):+.2f}°  r={a['radius_m'] * 1000:.1f} mm  重投影 {a['reproj_px']:.2f} px",
-                f"枪管目标角：yaw={math.degrees(a['yaw_target_rad']):+.3f}°  "
-                f"pitch={math.degrees(a['pitch_target_rad']):+.3f}°（含重力下摆）",
-                f"所需转角：Δyaw={math.degrees(a['delta_yaw_rad']):+.3f}°  "
-                f"Δpitch={math.degrees(a['delta_pitch_rad']):+.3f}°",
-                f"运动模型：ω={a['omega_rad_s']:+.3f} rad/s  {a['motion_model']}  "
-                f"T_hit={a['t_hit_s'] * 1000:.1f} ms",
+                _t(f"[OK] 待激活靶 #{best_standby + 1}: P=({c[0]:+.3f}, {c[1]:+.3f}, {c[2]:+.3f}) m  "
+                   f"θ={math.degrees(a['theta_rad']):+.2f}°  r={a['radius_m'] * 1000:.1f} mm  重投影 {a['reproj_px']:.2f} px",
+                   f"[OK] PENDING #{best_standby + 1}: P=({c[0]:+.3f}, {c[1]:+.3f}, {c[2]:+.3f}) m  "
+                   f"theta={math.degrees(a['theta_rad']):+.2f} deg  r={a['radius_m'] * 1000:.1f} mm  reproj={a['reproj_px']:.2f} px"),
+                _t(f"枪管目标角：yaw={math.degrees(a['yaw_target_rad']):+.3f}°  "
+                   f"pitch={math.degrees(a['pitch_target_rad']):+.3f}°（含重力下摆）",
+                   f"Aim angle: yaw={math.degrees(a['yaw_target_rad']):+.3f} deg  "
+                   f"pitch={math.degrees(a['pitch_target_rad']):+.3f} deg (with gravity)"),
+                _t(f"所需转角：Δyaw={math.degrees(a['delta_yaw_rad']):+.3f}°  "
+                   f"Δpitch={math.degrees(a['delta_pitch_rad']):+.3f}°",
+                   f"Delta: dyaw={math.degrees(a['delta_yaw_rad']):+.3f} deg  "
+                   f"dpitch={math.degrees(a['delta_pitch_rad']):+.3f} deg"),
+                _t(f"运动模型：ω={a['omega_rad_s']:+.3f} rad/s  {a['motion_model']}  "
+                   f"T_hit={a['t_hit_s'] * 1000:.1f} ms",
+                   f"Motion: omega={a['omega_rad_s']:+.3f} rad/s  {a['motion_model']}  "
+                   f"T_hit={a['t_hit_s'] * 1000:.1f} ms"),
             ]
         elif n_sb > 0 and not g_cap.valid:
-            hud.append("[!] 已检测到待激活靶，但尚未收到 /gimbal_to_vision，无法解算 PnP 位姿")
+            hud.append(_t("[!] 已检测到待激活靶，但尚未收到 /gimbal_to_vision，无法解算 PnP 位姿",
+                          "[!] Pending target detected, waiting for /gimbal_to_vision (no PnP yet)"))
         elif n_sb > 0:
-            hud.append("[!] 已检测到待激活靶，但 PnP 位姿未通过校验（查看灯条/阈值）")
+            hud.append(_t("[!] 已检测到待激活靶，但 PnP 位姿未通过校验（查看灯条/阈值）",
+                          "[!] Pending target detected, PnP rejected (check bars/thresholds)"))
         else:
-            hud.append("扫描中：未发现待激活靶（四灯全亮）")
-        hud.append(f"云台反馈：yaw={g_cap.yaw:+.3f} rad  pitch={g_cap.pitch:+.3f} rad  "
-                   f"弹速={g_cap.bullet_speed:.1f} m/s"
-                   + ("" if g_cap.valid else "  [无效/等待中]"))
+            hud.append(_t("扫描中：未发现待激活靶（四灯全亮）",
+                          "Scanning: no pending target (4-bar pattern)"))
+        hud.append(_t(f"云台反馈：yaw={g_cap.yaw:+.3f} rad  pitch={g_cap.pitch:+.3f} rad  "
+                      f"弹速={g_cap.bullet_speed:.1f} m/s"
+                      + ("" if g_cap.valid else "  [无效/等待中]"),
+                      f"Gimbal: yaw={g_cap.yaw:+.3f} rad  pitch={g_cap.pitch:+.3f} rad  "
+                      f"speed={g_cap.bullet_speed:.1f} m/s"
+                      + ("" if g_cap.valid else "  [invalid/waiting]")))
         if self.output_video:
-            hud.append(f"录制到：{os.path.basename(self.output_video)}（{self.video_fps:.0f} fps 抽帧）")
+            hud.append(_t(f"录制到：{os.path.basename(self.output_video)}（{self.video_fps:.0f} fps 回放）",
+                          f"Recording: {os.path.basename(self.output_video)} ({self.video_fps:.0f} fps playback)"))
         if self.show_window:
-            hud.append("操作：Q / ESC 退出 · S 保存当前截图")
+            hud.append(_t("操作：Q / ESC 退出 · S 保存当前截图",
+                          "Keys: Q / ESC quit | S snapshot"))
 
-        annotated = draw_scene(bgr.copy(), dets, poses, aims, K, hud, show_axes=self.show_axes)
+        annotated = draw_scene(
+            bgr.copy(), dets, poses, aims, K, hud, show_axes=self.show_axes,
+            title=_t("任务 2/3 · 实时相机 + 灯效识别 + 位姿/转角",
+                     "Task 2/3 | Live camera + light detection + pose/aim"),
+        )
         info = {
             "t_image": t,
             "gimbal_capture": {"yaw": g_cap.yaw, "pitch": g_cap.pitch, "valid": g_cap.valid},
@@ -393,9 +425,10 @@ class CameraViewerNode(Node):
         annotated, dets, poses, aims, info = self._solve_and_draw(bgr, t, mono_recv)
         self._last_annotated = annotated
 
-        # 录像：按 video_fps 抽帧，避免 60 Hz 源录成 30 fps 的 2 倍速
+        # 录像：每个处理帧都写入，回放帧率由 video_fps 指定。
+        # 这样在 GPU 实时环境（stride=2 时约 30 Hz）默认可 1:1 回放，
+        # 在 WSL CPU 慢渲染下也不会因墙钟抖动而漏写或只写一帧。
         if self.output_video:
-            now_wall = time.monotonic()
             if self._writer is None:
                 path = os.path.abspath(self.output_video)
                 os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -406,9 +439,9 @@ class CameraViewerNode(Node):
                     self.get_logger().error(f"无法创建录像文件: {path}")
                     self._writer = None
                     self.output_video = ""
-            if self._writer is not None and now_wall - self._last_video_write >= 1.0 / self.video_fps - 1e-3:
+            if self._writer is not None:
                 self._writer.write(annotated)
-                self._last_video_write = now_wall
+                self._video_written += 1
 
         # 周期截图 + JSON（真实 Gazebo 下的任务 1~3 留证）
         now_s = time.monotonic()
@@ -493,13 +526,29 @@ def main(args=None) -> None:
     executor.add_node(node)
     try:
         executor.spin()
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
-        executor.shutdown()
-        node.destroy_node()
+        # 退出时先忽略重复 SIGINT/SIGTERM，确保 mp4 writer 一定 release 并写入 moov。
+        try:
+            signal.signal(signal.SIGINT, signal.SIG_IGN)
+            signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        except (ValueError, OSError):
+            pass
+        node.close()
+        try:
+            executor.shutdown()
+        except BaseException:  # noqa: BLE001
+            pass
+        try:
+            node.destroy_node()
+        except BaseException:  # noqa: BLE001
+            pass
         if rclpy.ok():
-            rclpy.shutdown()
+            try:
+                rclpy.shutdown()
+            except BaseException:  # noqa: BLE001
+                pass
 
 
 if __name__ == "__main__":

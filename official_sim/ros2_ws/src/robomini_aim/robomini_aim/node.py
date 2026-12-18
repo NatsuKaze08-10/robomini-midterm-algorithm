@@ -9,9 +9,8 @@
 发布：
   /vision_to_gimbal      robomini_interfaces/VisionToGimbal  mode 1 控云台 / 2 开火一帧
 
-说明：算法只使用相机图像、相机内参、云台反馈与 /rune/hit 回执；**不订阅 /rune/state**，
-不读取 hub_angle / target_angles / target_states 等任何裁判真值；漏靶/脱靶由 VERIFY 超时
-自恢复，阶段切换与新待激活靶完全由图像检测得到。
+说明：算法只使用相机图像、相机内参、云台反馈与 /rune/hit 回执，**不访问裁判内部状态**。
+漏靶/脱靶由 VERIFY 超时自恢复，阶段切换与新待激活靶完全由图像检测得到。
 
 线程模型：使用 MultiThreadedExecutor。图像与 CameraInfo 放在互斥回调组中，云台反馈与命中
 回执放在可重入回调组中，并用锁保护控制器状态。这样云台 200 Hz 反馈不会被图像处理阻塞，
@@ -22,6 +21,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import signal
 import threading
 import time
 from typing import Optional
@@ -30,7 +30,7 @@ import cv2
 import numpy as np
 import rclpy
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
-from rclpy.executors import MultiThreadedExecutor
+from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import CameraInfo, Image
@@ -70,6 +70,8 @@ class RobominiAimNode(Node):
         self.declare_parameter("adaptive_fallback", bool(cfg.detector.adaptive_fallback))
         self.declare_parameter("max_shots", int(cfg.control.max_shots))
         self.declare_parameter("slow_frame_warn_ms", 15.0)
+        self.declare_parameter("stale_frame_s", 0.12)
+        self.declare_parameter("trace_path", "")
 
         cfg.control.aim_tol_rad = float(self.get_parameter("aim_tol_rad").value)
         cfg.control.omega_zero_deadband = float(self.get_parameter("omega_zero_deadband").value)
@@ -85,11 +87,19 @@ class RobominiAimNode(Node):
         cfg.detector.aspect_max = float(self.get_parameter("d_aspect_max").value)
         cfg.detector.adaptive_fallback = bool(self.get_parameter("adaptive_fallback").value)
         self.slow_frame_warn_ms = float(self.get_parameter("slow_frame_warn_ms").value)
+        self.stale_frame_s = max(0.02, float(self.get_parameter("stale_frame_s").value))
+        self.trace_path = str(self.get_parameter("trace_path").value or "")
 
         self.debug_dir = str(self.get_parameter("debug_dir").value or "")
         self.debug_stride = max(1, int(self.get_parameter("debug_stride").value))
         if self.debug_dir:
             os.makedirs(self.debug_dir, exist_ok=True)
+        self._trace_fp = None
+        if self.trace_path:
+            parent = os.path.dirname(os.path.abspath(self.trace_path))
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            self._trace_fp = open(self.trace_path, "w", encoding="utf-8")
         self.cfg = cfg
         self.controller = OfficialAimController(cfg)
         self._ctrl_lock = threading.Lock()
@@ -107,6 +117,7 @@ class RobominiAimNode(Node):
         self._hits_seen = 0
         self._invalid_hits_seen = 0
         self._step_s_ema = 0.010
+        self._stale_dropped = 0
 
         # 回调组：图像/CameraInfo 串行，云台/命中可并发
         self._image_group = MutuallyExclusiveCallbackGroup()
@@ -166,12 +177,36 @@ class RobominiAimNode(Node):
             return
         if bullet_speed <= 0.0:
             bullet_speed = float(self.cfg.geometry.ball_speed_mps)
+        # 仿真接口的 q 来自 pitch_link 上 200 Hz IMU，比 20 Hz 的关节状态新鲜得多。
+        # PnP 世界坐标换算对云台角非常敏感（2 m 处 0.01 rad 云台角误差约造成
+        # 0.057 rad 的靶极角误差），因此优先用 q 分解出当前 yaw/pitch；q 与状态角
+        # 明显不一致时再回退到 msg.yaw/pitch。
+        imu_yaw, imu_pitch, imu_ok = 0.0, 0.0, False
+        try:
+            q = [float(v) for v in msg.q]
+        except (TypeError, ValueError):
+            q = []
+        if len(q) == 4 and all(math.isfinite(v) for v in q):
+            n = math.sqrt(sum(v * v for v in q))
+            if 0.5 < n < 1.5:
+                w, x, y, z = (v / n for v in q)
+                yaw_world = math.atan2(2.0 * (x * y + w * z), 1.0 - 2.0 * (y * y + z * z))
+                imu_pitch = math.atan2(2.0 * (y * z + w * x), 1.0 - 2.0 * (x * x + y * y))
+                imu_yaw = math.atan2(math.sin(yaw_world - float(self.cfg.geometry.base_yaw_rad)),
+                                     math.cos(yaw_world - float(self.cfg.geometry.base_yaw_rad)))
+                if (abs(math.atan2(math.sin(imu_yaw - yaw), math.cos(imu_yaw - yaw))) < 0.35
+                        and abs(imu_pitch - pitch) < 0.35):
+                    imu_ok = True
+        yaw_use = imu_yaw if imu_ok else yaw
+        pitch_use = imu_pitch if imu_ok else pitch
         mono_now = time.monotonic()
         stamp = self._time.gimbal_stamp(mono_now)
         st = GimbalState(
-            yaw=yaw, pitch=pitch, yaw_vel=yaw_vel, pitch_vel=pitch_vel,
+            yaw=yaw_use, pitch=pitch_use, yaw_vel=yaw_vel, pitch_vel=pitch_vel,
             bullet_speed=bullet_speed, bullet_count=bullet_count,
             valid=True, stamp=float(stamp) if stamp is not None else 0.0,
+            state_yaw=yaw, state_pitch=pitch,
+            imu_yaw=imu_yaw, imu_pitch=imu_pitch, imu_ok=imu_ok,
         )
         with self._sync_lock:
             self._latest_gimbal = st
@@ -200,13 +235,6 @@ class RobominiAimNode(Node):
     def _on_image(self, msg: Image) -> None:
         mono_recv = time.monotonic()
         t_proc0 = time.perf_counter()
-        bgr = image_msg_to_bgr(msg)
-        if bgr is None:
-            self.get_logger().warn(
-                f"不支持的图像编码 {msg.encoding!r} 或空数据", throttle_duration_sec=5.0
-            )
-            return
-
         prev_source = self._time.source
         stamp = stamp_to_sec(msg.header.stamp)
         t = self._time.on_image(stamp, mono_recv)
@@ -222,6 +250,26 @@ class RobominiAimNode(Node):
             self.get_logger().warn(
                 "ROS 时钟不是仿真时钟（use_sim_time 未生效？），云台时间由图像到达时刻映射到图像时间域"
             )
+
+        # 丢帧保护：若图像在仿真时间域已经过旧（处理队列积压），跳过该帧，
+        # 始终用最新画面闭环；否则移动靶的延迟会不断累积。
+        now_sim = None
+        if self._time.source == "stamp" and self._time.clock_is_sim():
+            now_sim = self._time.now_t(t, mono_recv, time.monotonic())
+            if now_sim - t > self.stale_frame_s:
+                self._stale_dropped += 1
+                self.get_logger().warn(
+                    f"跳过过期图像帧 {self._stale_dropped} 帧：age={(now_sim - t) * 1000:.1f} ms",
+                    throttle_duration_sec=3.0,
+                )
+                return
+
+        bgr = image_msg_to_bgr(msg)
+        if bgr is None:
+            self.get_logger().warn(
+                f"不支持的图像编码 {msg.encoding!r} 或空数据", throttle_duration_sec=5.0
+            )
+            return
 
         # 取曝光时刻的云台角（PnP 用）与当前最新云台角（伺服误差判断用）
         with self._sync_lock:
@@ -241,7 +289,9 @@ class RobominiAimNode(Node):
         age_before = max(0.0, mono_before - mono_recv)
         step_ema = max(0.0, float(self._step_s_ema))
         if self._time.source == "stamp" and self._time.clock_is_sim():
-            now_t = self._time.now_t(t, mono_recv, mono_before) + step_ema
+            # 仿真时钟下 now_t 已直接是当前仿真时刻；step_ema 是墙钟秒，不能直接加到
+            # 仿真时间上（RTF<1 时会被放大约 1/RTF 倍，移动靶提前量会明显偏大）。
+            now_t = self._time.now_t(t, mono_recv, mono_before)
         else:
             now_t = None
         proc_latency = min(age_before + step_ema,
@@ -301,6 +351,34 @@ class RobominiAimNode(Node):
             )
             self._state_prev = out.state
 
+        if self._trace_fp is not None:
+            rec = {
+                "frame": frame_idx, "t": round(t, 4),
+                "now": round(t + (now_t - t if now_t is not None else 0.0), 4),
+                "state": out.state, "pose_ok": bool(dbg.get("pose_ok")),
+                "lock_count": dbg.get("lock_count"),
+                "theta": dbg.get("theta_rad"),
+                "theta_used": dbg.get("theta_used"),
+                "reproj": dbg.get("reproj_px"),
+                "center": dbg.get("center_world"),
+                "omega": dbg.get("omega"), "ready": dbg.get("omega_ready"),
+                "static": dbg.get("static"), "motion_ok": dbg.get("motion_ok"),
+                "model": dbg.get("motion_model"), "rmse": dbg.get("motion_rmse"),
+                "aim_err": dbg.get("aim_err"), "settle": dbg.get("settle"),
+                "fire": bool(out.fire),
+                "g_cap": [round(g_cap.yaw, 4), round(g_cap.pitch, 4)] if g_cap.valid else None,
+                "g_now": [round(g_now.yaw, 4), round(g_now.pitch, 4)] if g_now.valid else None,
+                "g_state": [round(g_cap.state_yaw, 4), round(g_cap.state_pitch, 4)] if g_cap.valid else None,
+                "g_imu": [round(g_cap.imu_yaw, 4), round(g_cap.imu_pitch, 4)] if g_cap.imu_ok else None,
+                "cmd": [round(out.yaw, 4), round(out.pitch, 4)],
+            }
+            try:
+                self._trace_fp.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                if frame_idx % 30 == 0:
+                    self._trace_fp.flush()
+            except OSError:
+                pass
+
         if self.debug_dir:
             if frame_idx % self.debug_stride == 0 or out.fire:
                 canvas = draw_debug(bgr, targets, out, g_cap, K, self.cfg.geometry)
@@ -341,13 +419,24 @@ class RobominiAimNode(Node):
             except OSError:
                 pass
 
-    def destroy_node(self) -> None:
+    def pre_shutdown(self) -> None:
+        """在关闭执行器前刷新 trace 并向云台下发 mode=0。"""
+        if getattr(self, "_trace_fp", None) is not None:
+            try:
+                self._trace_fp.flush()
+                self._trace_fp.close()
+            except OSError:
+                pass
+            self._trace_fp = None
         try:
             stop = VisionToGimbal()
             stop.mode = 0
             self.pub.publish(stop)
         except Exception:  # noqa: BLE001
             pass
+
+    def destroy_node(self) -> None:
+        self.pre_shutdown()
         super().destroy_node()
 
 
@@ -358,13 +447,32 @@ def main(args=None) -> None:
     executor.add_node(node)
     try:
         executor.spin()
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
-        executor.shutdown()
-        node.destroy_node()
+        try:
+            signal.signal(signal.SIGINT, signal.SIG_IGN)
+            signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        except (ValueError, OSError):
+            pass
+        # 先关闭 trace 文件并下发 mode=0，再关闭执行器；退出期间重复信号不打断清理。
+        try:
+            node.pre_shutdown()
+        except BaseException:  # noqa: BLE001
+            pass
+        try:
+            executor.shutdown()
+        except BaseException:  # noqa: BLE001
+            pass
+        try:
+            node.destroy_node()
+        except BaseException:  # noqa: BLE001
+            pass
         if rclpy.ok():
-            rclpy.shutdown()
+            try:
+                rclpy.shutdown()
+            except BaseException:  # noqa: BLE001
+                pass
 
 
 if __name__ == "__main__":

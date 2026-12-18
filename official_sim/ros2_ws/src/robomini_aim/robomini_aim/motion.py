@@ -1,8 +1,8 @@
 """能量机关角运动在线估计与预测。
 
 五个靶位在机关圆周上严格等间隔 72°（2*pi/5），因此任意待激活靶的极角
-``theta(t) = theta0_i - hub_angle(t)`` 对 72° 取模后都等于同一个机关相位
-``-hub_angle(t)``（相差常数）。利用这一点，可以在换靶、命中回执等待期间
+``theta(t) = theta0_i - mechanism_phase(t)`` 对 72° 取模后都等于同一个机关相位
+``-mechanism_phase(t)``（相差常数）。利用这一点，可以在换靶、命中回执等待期间
 持续累积同一套运动观测，不必因为靶编号切换而清空历史。
 
 预测器同时维护三个候选模型并用尾部留出验证选择：
@@ -13,7 +13,7 @@
   ``speed(t) = a*sin(omega*(t-t0)) + (2.090-a)``
   （a in [0.780, 1.045], omega in [1.884, 2.000] rad/s）
 
-所有拟合只使用视觉解算出的靶心极角，不读取 /rune/state 等裁判真值。
+所有拟合只使用视觉解算出的靶心极角，不访问裁判内部状态。
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from typing import Deque, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-# 五个靶位等角分布：theta_i = theta0_0 + i * TARGET_PERIOD_RAD - hub_angle
+# 五个靶位等角分布：theta_i = theta0_0 + i * TARGET_PERIOD_RAD - mechanism_phase
 TARGET_PERIOD_RAD = 2.0 * math.pi / 5.0
 
 # 规则给定的大能量机关速度模型范围
@@ -51,6 +51,7 @@ class MotionFit:
     param_d: float = 0.0
     rmse_rad: float = float("inf")
     holdout_rad: float = float("inf")
+    inlier_frac: float = 1.0
 
     def phase_at(self, t: float) -> float:
         tau = float(t) - self.t_ref
@@ -95,6 +96,37 @@ class MotionFit:
         return 0.0
 
 
+def _robust_lstsq(A: np.ndarray, y: np.ndarray) -> Tuple[np.ndarray, float, float]:
+    """带离群点剔除的最小二乘，返回 (系数, 内点 RMSE, 内点占比)。
+
+    真实 Gazebo 中云台运动或 PnP 偶发跳变会产生少量坏点，普通最小二乘的
+    RMSE 会被少数离群点抬高到门限以上，导致运动模型长时间处于未就绪。
+    这里用中位绝对偏差 (MAD) 剔除离群点后再拟合，并返回内点占比供就绪判定。
+    """
+    n = len(y)
+    coef, *_ = np.linalg.lstsq(A, y, rcond=None)
+    if n < 6:
+        res = A @ coef - y
+        return coef, float(np.sqrt(np.mean(res * res))), 1.0
+    mask = np.ones(n, dtype=bool)
+    for _ in range(3):
+        res_all = A @ coef - y
+        res = res_all[mask]
+        med = float(np.median(res))
+        mad = float(np.median(np.abs(res - med)))
+        thresh = max(0.012, 4.5 * 1.4826 * mad)
+        new_mask = np.abs(res_all - med) <= thresh
+        if int(new_mask.sum()) < max(3, A.shape[1] + 1):
+            break
+        if bool(np.array_equal(new_mask, mask)):
+            break
+        mask = new_mask
+        coef, *_ = np.linalg.lstsq(A[mask], y[mask], rcond=None)
+    res = A[mask] @ coef - y[mask]
+    rmse = float(np.sqrt(np.mean(res * res))) if len(res) else float("inf")
+    return coef, rmse, float(mask.mean())
+
+
 def _fit_linear(samples: Sequence[Tuple[float, float]]) -> Optional[MotionFit]:
     if len(samples) < 2:
         return None
@@ -104,12 +136,11 @@ def _fit_linear(samples: Sequence[Tuple[float, float]]) -> Optional[MotionFit]:
     tau = ts - t_ref
     A = np.column_stack([np.ones_like(tau), tau])
     try:
-        coef, *_ = np.linalg.lstsq(A, ph, rcond=None)
+        coef, rmse, inlier_frac = _robust_lstsq(A, ph)
     except np.linalg.LinAlgError:
         return None
-    res = A @ coef - ph
     return MotionFit(kind="linear", t_ref=t_ref, param_a=float(coef[0]),
-                     param_b=float(coef[1]), rmse_rad=float(np.sqrt(np.mean(res * res))))
+                     param_b=float(coef[1]), rmse_rad=rmse, inlier_frac=inlier_frac)
 
 
 def _fit_quadratic(samples: Sequence[Tuple[float, float]]) -> Optional[MotionFit]:
@@ -121,13 +152,12 @@ def _fit_quadratic(samples: Sequence[Tuple[float, float]]) -> Optional[MotionFit
     tau = ts - t_ref
     A = np.column_stack([np.ones_like(tau), tau, 0.5 * tau * tau])
     try:
-        coef, *_ = np.linalg.lstsq(A, ph, rcond=None)
+        coef, rmse, inlier_frac = _robust_lstsq(A, ph)
     except np.linalg.LinAlgError:
         return None
-    res = A @ coef - ph
     return MotionFit(kind="quadratic", t_ref=t_ref, param_a=float(coef[0]),
                      param_b=float(coef[1]), param_c=float(coef[2]),
-                     rmse_rad=float(np.sqrt(np.mean(res * res))))
+                     rmse_rad=rmse, inlier_frac=inlier_frac)
 
 
 def _sine_design(tau: np.ndarray, a: float, w: float, psi: float) -> np.ndarray:
@@ -225,7 +255,7 @@ class MechanismMotionTracker:
     """持续跟踪机关相位并预测未来角增量。"""
 
     def __init__(self, max_window_s: float = 1.35, holdout_s: float = 0.095,
-                 min_span_s: float = 0.085, min_samples: int = 3,
+                 min_span_s: float = 0.12, min_samples: int = 4,
                  max_gap_s: float = 0.35, max_rmse_rad: float = 0.045) -> None:
         self.max_window_s = float(max_window_s)
         self.holdout_s = float(holdout_s)
@@ -272,6 +302,7 @@ class MechanismMotionTracker:
                 self._last_attempt_t = -1e9
                 self.ready = False
                 self.moving = False
+                ph = raw
             else:
                 # 换靶时 theta 相差整数倍 72°，对 72° 取模后是连续的
                 delta = wrap_period(raw - (ph_last % TARGET_PERIOD_RAD))
@@ -409,8 +440,15 @@ class MechanismMotionTracker:
             return
         self._fit = fit
         self._last_fit_t = t_last
-        self.ready = bool(math.isfinite(fit.rmse_rad) and fit.rmse_rad <= self.max_rmse_rad)
-        self.moving = bool(self.ready and abs(fit.velocity_at(t_last)) > 0.055)
+        v_last = float(fit.velocity_at(t_last))
+        stats_ok = bool(math.isfinite(fit.rmse_rad) and fit.rmse_rad <= self.max_rmse_rad
+                        and fit.inlier_frac >= 0.60)
+        # 规则给出的最高机关角速度约 2.09 rad/s；超过 2.35 rad/s 的拟合结果
+        # 只能是视觉/PnP 噪声把斜率带偏，标记为未就绪，避免输出离谱的提前量。
+        if stats_ok and abs(v_last) > 2.35:
+            stats_ok = False
+        self.ready = stats_ok
+        self.moving = bool(self.ready and abs(v_last) > 0.055)
 
     def _ensure_fit(self) -> None:
         if not self._samples:
@@ -430,6 +468,42 @@ class MechanismMotionTracker:
         if not self.ready:
             return 0.0
         return float(self._fit.velocity_at(t))
+
+    def static_hint(self, t: float, window_s: float = 0.26,
+                    max_slope: float = 0.30, max_mad_rad: float = 0.055) -> bool:
+        """由最近一段视觉极角判断目标是否近似静止。
+
+        固定靶阶段 PnP 偶发 1~3° 的离群点，用首尾差值会频繁误判为运动。
+        这里改为对最近窗口内全部样本做 Theil-Sen 中位斜率估计，并检查残差
+        中位绝对偏差：固定靶斜率接近 0；小机关恒为 1.047 rad/s，大机关在
+        0~2.09 rad/s 之间，均明显高于门限，不会被误判为静止。
+        """
+        if not self._samples:
+            return False
+        t_last = self._samples[-1][0]
+        if float(t) - t_last > 0.20 or t_last - float(t) > 0.25:
+            return False
+        recent = [s for s in self._samples if t_last - s[0] <= window_s + 1e-9]
+        if len(recent) < 6:
+            return False
+        span = recent[-1][0] - recent[0][0]
+        if span < 0.16:
+            return False
+        ts = np.array([s[0] for s in recent], dtype=np.float64)
+        ph = np.array([s[1] for s in recent], dtype=np.float64)
+        i, j = np.triu_indices(len(ts), k=1)
+        dt = ts[j] - ts[i]
+        ok = dt > 1e-4
+        if not np.any(ok):
+            return False
+        slopes = (ph[j][ok] - ph[i][ok]) / dt[ok]
+        slope = float(np.median(slopes))
+        if abs(slope) > float(max_slope):
+            return False
+        t_mid = float(np.median(ts))
+        p_mid = float(np.median(ph))
+        resid = ph - (p_mid + slope * (ts - t_mid))
+        return float(np.median(np.abs(resid))) <= float(max_mad_rad)
 
     def accel_at(self, t: float) -> float:
         self._ensure_fit()

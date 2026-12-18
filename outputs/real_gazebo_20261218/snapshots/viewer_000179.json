@@ -1,0 +1,108 @@
+{
+  "t_image": 7.034,
+  "gimbal_capture": {
+    "yaw": -0.15083607199999985,
+    "pitch": 0.24658515199999995,
+    "valid": true
+  },
+  "gimbal_now": {
+    "yaw": -0.149497,
+    "pitch": 0.246275,
+    "valid": true
+  },
+  "processing_ms": 40.44,
+  "detections": [
+    {
+      "state": "standby",
+      "state_cn": "待激活",
+      "center": [
+        663.0,
+        444.12
+      ],
+      "confidence": 0.9959,
+      "geometry_score": 0.993,
+      "bar_quality": 0.9962,
+      "n_bars": 4,
+      "bbox": [
+        625.0,
+        406.0,
+        76.0,
+        77.0
+      ],
+      "bars": [
+        {
+          "cx": 662.0,
+          "cy": 471.0,
+          "long": 24.0,
+          "short": 12.0,
+          "angle_deg": 90.0,
+          "confidence": 0.997
+        },
+        {
+          "cx": 689.5,
+          "cy": 446.0,
+          "long": 23.0,
+          "short": 12.0,
+          "angle_deg": 0.0,
+          "confidence": 0.996
+        },
+        {
+          "cx": 636.5,
+          "cy": 442.0,
+          "long": 23.0,
+          "short": 12.0,
+          "angle_deg": 0.0,
+          "confidence": 0.996
+        },
+        {
+          "cx": 664.0,
+          "cy": 417.5,
+          "long": 23.0,
+          "short": 12.0,
+          "angle_deg": 90.0,
+          "confidence": 0.996
+        }
+      ]
+    }
+  ],
+  "poses": [
+    {
+      "index": 0,
+      "state": "standby",
+      "center_world": [
+        0.33087,
+        -0.15494,
+        0.90781
+      ],
+      "theta_rad": -0.06093,
+      "radius_m": 0.33149,
+      "reproj_px": 0.066
+    }
+  ],
+  "aim": {
+    "0": {
+      "index": 0,
+      "theta_rad": -0.06093234544355808,
+      "center_world": [
+        0.33087487725839604,
+        -0.15493561487070517,
+        0.9078140296693886
+      ],
+      "radius_m": 0.33149005686286726,
+      "reproj_px": 0.0660205981855686,
+      "yaw_target_rad": -0.17691770507300647,
+      "pitch_target_rad": 0.2653736363247473,
+      "delta_yaw_rad": -0.026081633073006618,
+      "delta_pitch_rad": 0.018788484324747362,
+      "omega_rad_s": 0.0,
+      "motion_model": "linear",
+      "t_hit_s": 0.161415810957352,
+      "P_pred": [
+        0.34935046962312355,
+        -0.116,
+        0.9066868731974163
+      ],
+      "bullet_speed_mps": 12.0
+    }
+  }
+}

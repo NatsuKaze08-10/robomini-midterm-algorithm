@@ -1,0 +1,144 @@
+{
+  "t_image": 1.067,
+  "gimbal_capture": {
+    "yaw": 0.027095,
+    "pitch": 0.164603,
+    "valid": true
+  },
+  "gimbal_now": {
+    "yaw": 0.027095,
+    "pitch": 0.164603,
+    "valid": true
+  },
+  "processing_ms": 53.05,
+  "detections": [
+    {
+      "state": "standby",
+      "state_cn": "待激活",
+      "center": [
+        572.03,
+        496.81
+      ],
+      "confidence": 0.9899,
+      "geometry_score": 0.9992,
+      "bar_quality": 0.9781,
+      "n_bars": 4,
+      "bbox": [
+        534.91,
+        459.15,
+        74.49,
+        75.49
+      ],
+      "bars": [
+        {
+          "cx": 548.53,
+          "cy": 482.15,
+          "long": 24.38,
+          "short": 12.4,
+          "angle_deg": 32.01,
+          "confidence": 0.9848
+        },
+        {
+          "cx": 595.65,
+          "cy": 511.47,
+          "long": 24.7,
+          "short": 12.4,
+          "angle_deg": 32.01,
+          "confidence": 0.9805
+        },
+        {
+          "cx": 557.23,
+          "cy": 520.76,
+          "long": 25.03,
+          "short": 12.32,
+          "angle_deg": 121.61,
+          "confidence": 0.9743
+        },
+        {
+          "cx": 586.73,
+          "cy": 472.87,
+          "long": 24.7,
+          "short": 12.25,
+          "angle_deg": 121.61,
+          "confidence": 0.9729
+        }
+      ]
+    },
+    {
+      "state": "activated",
+      "state_cn": "已激活",
+      "center": [
+        662.63,
+        131.82
+      ],
+      "confidence": 0.9217,
+      "geometry_score": 1.0,
+      "bar_quality": 0.9371,
+      "n_bars": 2,
+      "bbox": [
+        623.86,
+        122.71,
+        77.58,
+        18.22
+      ],
+      "bars": [
+        {
+          "cx": 636.14,
+          "cy": 134.16,
+          "long": 23.67,
+          "short": 11.63,
+          "angle_deg": 175.24,
+          "confidence": 0.9519
+        },
+        {
+          "cx": 689.12,
+          "cy": 129.49,
+          "long": 23.75,
+          "short": 11.63,
+          "angle_deg": 175.24,
+          "confidence": 0.9222
+        }
+      ]
+    }
+  ],
+  "poses": [
+    {
+      "index": 0,
+      "state": "standby",
+      "center_world": [
+        -0.16795,
+        -0.14188,
+        0.65452
+      ],
+      "theta_rad": -2.12155,
+      "radius_m": 0.32093,
+      "reproj_px": 0.0089
+    }
+  ],
+  "aim": {
+    "0": {
+      "index": 0,
+      "theta_rad": -2.1215499361219807,
+      "center_world": [
+        -0.16795305589988094,
+        -0.14188042878031515,
+        0.6545243272101228
+      ],
+      "radius_m": 0.32093172575173146,
+      "reproj_px": 0.008893968665146043,
+      "yaw_target_rad": 0.08971623444293543,
+      "pitch_target_rad": 0.12567561512281683,
+      "delta_yaw_rad": 0.06262123444293544,
+      "delta_pitch_rad": -0.03892738487718317,
+      "omega_rad_s": 0.15875594583852862,
+      "motion_model": "linear",
+      "t_hit_s": 0.15479052983740227,
+      "P_pred": [
+        -0.17578171509983262,
+        -0.116,
+        0.6253437781301014
+      ],
+      "bullet_speed_mps": 12.0
+    }
+  }
+}

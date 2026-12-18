@@ -1,0 +1,54 @@
+{
+  "t_image": 0.084,
+  "gimbal_capture": {
+    "yaw": 0.0,
+    "pitch": 0.0,
+    "valid": true
+  },
+  "gimbal_now": {
+    "yaw": 0.0,
+    "pitch": 0.023121,
+    "valid": true
+  },
+  "processing_ms": 20.51,
+  "detections": [
+    {
+      "state": "activated",
+      "state_cn": "已激活",
+      "center": [
+        64.25,
+        498.5
+      ],
+      "confidence": 0.7992,
+      "geometry_score": 1.0,
+      "bar_quality": 0.6649,
+      "n_bars": 2,
+      "bbox": [
+        -0.0,
+        490.0,
+        144.0,
+        18.0
+      ],
+      "bars": [
+        {
+          "cx": 17.5,
+          "cy": 499.0,
+          "long": 35.0,
+          "short": 18.0,
+          "angle_deg": 0.0,
+          "confidence": 0.9975
+        },
+        {
+          "cx": 111.0,
+          "cy": 498.0,
+          "long": 66.0,
+          "short": 16.0,
+          "angle_deg": 0.0,
+          "confidence": 0.3324
+        }
+      ]
+    }
+  ],
+  "poses": [],
+  "aim": {}
+}

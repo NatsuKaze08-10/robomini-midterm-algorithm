@@ -12,6 +12,8 @@
 #   --evidence            在 ./real_run_<时间>/ 保存截图、位姿 JSON、开火调试与日志
 #   --seconds N           运行约 N 秒后自动退出（默认 0=一直运行，Ctrl+C 停止）
 #   --no-record           不录制 mp4（默认录到证据目录）
+#   --video-fps N         录像回放帧率（默认 30；慢速 CPU 渲染可设 8~12 使回放接近真实速度）
+#   --trace               记录逐帧自瞄遥测 aim_trace.jsonl（--evidence 时有效）
 #   --no-viewer           不启动实时查看节点（只跑自瞄控制，CPU 最省）
 #   --launch-sim false    仿真已在别处启动，只启动算法与查看节点
 set -euo pipefail
@@ -27,6 +29,8 @@ LAUNCH_SIM="true"
 RECORD="true"
 RUN_VIEWER="true"
 VIEWER_STRIDE="${VIEWER_STRIDE:-2}"
+VIDEO_FPS="30.0"
+TRACE="false"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -38,6 +42,8 @@ while [[ $# -gt 0 ]]; do
     --evidence) EVIDENCE="true"; shift ;;
     --seconds) SECONDS_TO_RUN="$2"; shift 2 ;;
     --no-record) RECORD="false"; shift ;;
+    --video-fps) VIDEO_FPS="$2"; shift 2 ;;
+    --trace) TRACE="true"; shift ;;
     --no-viewer) RUN_VIEWER="false"; shift ;;
     --launch-sim) LAUNCH_SIM="$2"; shift 2 ;;
     -h|--help) sed -n '1,30p' "$0"; exit 0 ;;
@@ -71,7 +77,11 @@ if [[ "$EVIDENCE" == "true" ]]; then
     "save_json:=$RUN_DIR/latest_viewer.json"
     "debug_dir:=$RUN_DIR/debug"
     "debug_stride:=30"
+    "video_fps:=$VIDEO_FPS"
   )
+  if [[ "$TRACE" == "true" ]]; then
+    EXTRA_ARGS+=("trace_path:=$RUN_DIR/aim_trace.jsonl")
+  fi
   if [[ "$RECORD" == "true" ]]; then
     EXTRA_ARGS+=("output_video:=$RUN_DIR/viewer.mp4")
   fi

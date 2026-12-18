@@ -32,10 +32,10 @@ echo "========== RoboMini 真实 Gazebo 预检 =========="
 if [[ -r /etc/os-release ]]; then
   # shellcheck disable=SC1091
   . /etc/os-release
-  if [[ "\${ID:-}" == "ubuntu" && "\${VERSION_ID:-}" == "24.04" ]]; then
+  if [[ "${ID:-}" == "ubuntu" && "${VERSION_ID:-}" == "24.04" ]]; then
     ok "系统: Ubuntu $VERSION_ID"
   else
-    warn "系统: \${PRETTY_NAME:-unknown}（官方要求 Ubuntu 24.04）"
+    warn "系统: ${PRETTY_NAME:-unknown}（官方要求 Ubuntu 24.04）"
   fi
 else
   fail "无法读取 /etc/os-release"
@@ -50,9 +50,16 @@ else
 fi
 
 # 3. Gazebo Harmonic
+# 先加载 ROS 2 环境，让 ros_gz vendor 自带的 gz 进入 PATH
+if [[ -f "$ROS_SETUP" ]]; then
+  set +u
+  # shellcheck disable=SC1090
+  source "$ROS_SETUP"
+  set -u
+fi
 if command -v gz >/dev/null 2>&1; then
   GZ_VER="$(timeout 5 gz sim --versions 2>/dev/null | head -n 1 || true)"
-  ok "Gazebo CLI: $(command -v gz)（版本: \${GZ_VER:-未知}）"
+  ok "Gazebo CLI: $(command -v gz)（版本: ${GZ_VER:-未知}）"
 else
   fail "未找到 gz 命令（Gazebo Harmonic 未安装或未加入 PATH）"
 fi
@@ -109,7 +116,7 @@ if [[ -n "$SIM_ROOT" && -f "$SIM_ROOT/ros2_ws/install/setup.bash" && -f "$ROS_SE
     if echo "$EXES" | grep -q 'robomini_aim aim_node' && echo "$EXES" | grep -q 'robomini_aim camera_viewer'; then
       ok "可执行节点: aim_node、camera_viewer"
     else
-      warn "robomini_aim 可执行文件不完整: \${EXES:-<空>}"
+      warn "robomini_aim 可执行文件不完整: ${EXES:-<空>}"
     fi
     PKG_PREFIX="$(ros2 pkg prefix robomini_aim 2>/dev/null || true)"
     if [[ -n "$PKG_PREFIX" ]]; then
@@ -142,14 +149,14 @@ else
 fi
 
 # 7. 显示与 GPU
-if [[ -n "\${DISPLAY:-}\${WAYLAND_DISPLAY:-}" ]]; then
-  ok "图形会话: DISPLAY=\${DISPLAY:-} WAYLAND_DISPLAY=\${WAYLAND_DISPLAY:-}"
+if [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
+  ok "图形会话: DISPLAY=${DISPLAY:-} WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-}"
 else
   warn "未检测到图形会话（无头运行没问题；要开窗口请在 Ubuntu 桌面终端中运行）"
 fi
 if command -v nvidia-smi >/dev/null 2>&1; then
   GPU_NAME="$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -n 1 || true)"
-  info "NVIDIA GPU: \${GPU_NAME:-未知}"
+  info "NVIDIA GPU: ${GPU_NAME:-未知}"
 else
   info "未检测到 nvidia-smi（Gazebo 可用 CPU 渲染 render_backend:=cpu）"
 fi

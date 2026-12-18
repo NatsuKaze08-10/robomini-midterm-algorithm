@@ -599,6 +599,8 @@ def run(seed: int = 7, max_seconds: float = 90.0, team: str = "blue", record: st
     total_score = sum(r["score"] for r in stages)
     max_score = 5 * sum(sim.scores.values())
     result = {
+        "is_real_gazebo": False,
+        "note": "离线协议验证台 MockRuneSim 结果，非真实 Gazebo",
         "team": team,
         "seed": seed,
         "control_mode": sim.control_mode,

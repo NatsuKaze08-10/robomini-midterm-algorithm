@@ -1,4 +1,4 @@
-"""官方仿真自瞄控制器：SEARCH -> LOCK -> AIM -> FIRE -> VERIFY 状态机。
+"""官方仿真自瞄控制器：SEARCH -> LOCK -> AIM -> VERIFY 状态机。
 
 输入：1280x720 相机帧、回报的云台角（yaw/pitch 与角速度）、弹速。
 输出：robomini_interfaces/VisionToGimbal 语义的目标云台角/角速度前馈与开火模式
@@ -7,15 +7,21 @@
 要点
 ----
 * 只用相机图像 + /camera/camera_info + /gimbal_to_vision + /rune/hit 回执：
-  完全不订阅 /rune/state，不读取 hub_angle / target_angles / target_states 等任何真值。
+  完全不访问裁判内部状态，轮盘转角与靶位信息均由视觉自行估计。
 * 位姿：4 灯条中心 PnP -> 相机光学系 -> 世界系（官方相机外参、官方靶面几何）。
 * 运动模型：靶心极角 theta(t) 以 72° 等角相位解缠后，交给 MechanismMotionTracker
   在线辨识线性 / 二次 / 正弦模型（大机关按官方 speed(t)=a*sin(w(t-t0))+(2.090-a)）。
 * 提前量：外推到实际发弹时刻（帧年龄 + fire_latency_s），按官方弹道方程（含重力下坠）
   迭代解算 yaw/pitch；T 与枪口随云台转动迭代收敛。
 * 云台伺服在 gz 插件内（Kp=12）：本节点输出目标角 + 期望角速度前馈。
-* 开火条件：连续帧误差进入死区，单帧发 mode=2 一次；随后进入 VERIFY，
-  等裁判 /rune/hit 或超时后重新捕获（不信任上一帧）。
+* 锁定与保持：
+  - SEARCH/LOCK 阶段云台指向机关轴心（五个靶全部在视场内），等云台基本静止后再确认目标；
+  - 进入 AIM 后持续跟踪目标；偶发单帧漏检/位姿跳变时保持“上一次瞄准指令”短时等待，
+    不再切回轴心，避免云台来回摆动导致 PnP 和运动模型失稳；
+  - 只有连续丢失超过 lost_timeout_s 才回到轴心重新搜索。
+* 开火条件：云台已稳定对准预测拦截点（aim_tol_rad，默认约 0.9°），且运动模型就绪
+  或目标经静止判别为固定靶。单帧发 mode=2 一次；随后进入 VERIFY，等裁判 /rune/hit
+  或超时后重新捕获（不信任上一帧）。
 """
 from __future__ import annotations
 
@@ -38,7 +44,7 @@ from .geometry import (
     solve_ballistic,
     wrap_pi,
 )
-from .motion import MechanismMotionTracker
+from .motion import MechanismMotionTracker, wrap_period
 from .pose import TargetPose, solve_target_pose
 
 STATE_SEARCH = "SEARCH"
@@ -58,6 +64,11 @@ class GimbalState:
     bullet_count: int = 0
     valid: bool = False
     stamp: float = 0.0
+    state_yaw: float = 0.0
+    state_pitch: float = 0.0
+    imu_yaw: float = 0.0
+    imu_pitch: float = 0.0
+    imu_ok: bool = False
 
 
 @dataclass
@@ -120,7 +131,7 @@ class OfficialAimController:
             self.cfg.camera.height = int(height)
 
     def notify_hit(self, valid: bool = True, target: int = -1, score: int = 0) -> None:
-        """裁判 /rune/hit 回调：结束 VERIFY 并清空跟踪，等待下一待激活靶。"""
+        """裁判 /rune/hit 回调：结束 VERIFY 并清空跟踪，回轴心等待下一待激活靶。"""
         if self.state == STATE_VERIFY:
             self._finish_verify("hit" if valid else "invalid_hit")
         self.events.append({
@@ -131,6 +142,8 @@ class OfficialAimController:
     # ------------------------------------------------------------------ 内部工具
     def _clear_tracking(self) -> None:
         self._hist: Deque[Tuple[float, float, float]] = deque(maxlen=64)  # (t, theta_unwrapped, r)
+        self._theta_buf: Deque[Tuple[float, float]] = deque(maxlen=32)    # (t, theta_unwrapped)
+        self._theta_ema: Optional[float] = None
         self._omega_ema: Optional[float] = None
         self._omega_ready = False
         self.omega_ready = False
@@ -147,14 +160,14 @@ class OfficialAimController:
         self._last_pose: Optional[TargetPose] = None
         self._last_det: Optional[TargetDetection] = None
         self.last_targets: List[TargetDetection] = []
+        self._hold_yaw = self._center_yaw
+        self._hold_pitch = self._center_pitch
 
     def _finish_verify(self, reason: str = "") -> None:
         if reason:
             self.events.append({"kind": "verify_end", "reason": reason})
-        # 重新捕获：清空角速度历史与锁定计数，转回轴心搜索（保证五靶全在视场内）
+        # 重新捕获：清空跟踪与锁定计数，回轴心搜索（保证五靶全在视场内）
         self._clear_tracking()
-        self._hold_yaw = self._center_yaw
-        self._hold_pitch = self._center_pitch
         self.state = STATE_SEARCH
 
     def _pose_sane(self, P: Optional[np.ndarray]) -> bool:
@@ -240,6 +253,67 @@ class OfficialAimController:
             state=state or self.state, fire=False, debug=debug,
         )
 
+    def _push_theta(self, t: float, theta: float) -> None:
+        """记录当前靶的连续极角，供静止阶段的稳健中位滤波使用。"""
+        if self._theta_buf:
+            t_last, th_last = self._theta_buf[-1]
+            d = wrap_pi(theta - th_last)
+            if t - t_last > 0.25 or abs(d) > 0.35:
+                self._theta_buf.clear()
+                self._theta_ema = None
+                th = float(theta)
+            else:
+                th = th_last + d
+        else:
+            th = float(theta)
+        self._theta_buf.append((float(t), float(th)))
+
+    def _recent_theta_median(self, t: float, window_s: float = 0.14) -> Optional[float]:
+        recent = [p[1] for p in self._theta_buf if t - p[0] <= window_s + 1e-9]
+        if not recent:
+            return None
+        return float(np.median(recent))
+
+    def _predict(self, pose: TargetPose, gimbal: GimbalState, speed: float,
+                 t: float, age: float, static_ok: bool,
+                 theta_use: Optional[float] = None):
+        """由当前位姿/运动模型求预测拦截云台角。"""
+        theta = float(pose.theta if theta_use is None else theta_use)
+        omega_hat = float(self.motion.velocity_at(t))
+        ready = bool(self.motion.ready)
+        omega_acc = float(self.motion.accel_at(t)) if ready else 0.0
+        moving = bool(ready and self.motion.moving
+                      and abs(omega_hat) >= self.ctrl.omega_zero_deadband
+                      and not static_ok)
+        omega_use = omega_hat if moving else 0.0
+        self.omega = omega_hat
+        self.omega_ready = ready
+        delay_to_fire = age + float(self.ctrl.fire_latency_s)
+        if moving:
+            def _motion_delta(t_hit_from_fire: float) -> float:
+                return self.motion.delta(t, t + delay_to_fire + max(0.0, float(t_hit_from_fire)))
+
+            yaw_d, pitch_d, t_hit, P_pred, spawn = predict_intercept(
+                self.geom, theta, omega_hat, self.geom.target_radius_m, speed,
+                init_yaw=gimbal.yaw, init_pitch=gimbal.pitch,
+                lead_iters=self.ctrl.lead_iters,
+                delta_angle_fn=_motion_delta,
+            )
+        else:
+            yaw_d, pitch_d, t_hit, P_pred, spawn = predict_intercept(
+                self.geom, theta, 0.0, self.geom.target_radius_m, speed,
+                init_yaw=gimbal.yaw, init_pitch=gimbal.pitch,
+                lead_iters=self.ctrl.lead_iters,
+            )
+        yaw_d = float(np.clip(yaw_d, -self.geom.yaw_limit_rad, self.geom.yaw_limit_rad))
+        pitch_d = float(np.clip(pitch_d, self.geom.pitch_min_rad, self.geom.pitch_max_rad))
+        return {
+            "omega_hat": omega_hat, "ready": ready, "omega_acc": omega_acc,
+            "moving": moving, "omega_use": omega_use, "delay_to_fire": delay_to_fire,
+            "yaw_d": yaw_d, "pitch_d": pitch_d, "t_hit": t_hit, "P_pred": P_pred,
+            "spawn": spawn,
+        }
+
     # ------------------------------------------------------------------ 主循环
     def step(self, frame_bgr: Optional[np.ndarray], t: float,
              gimbal: GimbalState,
@@ -248,9 +322,9 @@ class OfficialAimController:
              processing_latency_s: Optional[float] = None) -> ControlOutput:
         """处理一帧图像并输出云台/开火指令。
 
-        ``t`` 为图像采集时刻（header.stamp）；``gimbal`` 应与该时刻同步，用于
-        PnP 世界坐标换算。``gimbal_now`` 为当前最新云台反馈，用于伺服误差判断；
-        ``now_t``/``processing_latency_s`` 给出图像采集到当前处理的时延，用于
+        t 为图像采集时刻（header.stamp）；gimbal 应与该时刻同步，用于
+        PnP 世界坐标换算。gimbal_now 为当前最新云台反馈，用于伺服误差判断；
+        now_t/processing_latency_s 给出图像采集到当前处理的时延，用于
         把目标外推到实际开火时刻。缺省时退化为无时延调用（离线验证台即如此）。
         """
         t = float(t)
@@ -320,45 +394,25 @@ class OfficialAimController:
         # 送入 72° 相位跟踪器，作为后续大/小机关预测的数据源。
         if pose is not None and pose.center_world is not None:
             self.motion.add(t, pose.theta)
+            self._push_theta(t, pose.theta)
 
         # VERIFY：保持开火时指向，不更新控制
         if self.state == STATE_VERIFY:
             debug["pose_ok"] = pose is not None
             return self._hold_output(debug, STATE_VERIFY)
 
-        # 2) 时间一致性锁定
-        locked = False
-        if pose is not None and best is not None:
-            px = (float(best.center[0]), float(best.center[1]))
-            consistent = False
-            if self._lock_count > 0 and self._last_world is not None and pose.center_world is not None:
-                # 用世界坐标做帧间一致性（云台运动会让像素大幅移动，但世界靶心不动）
+        # 2) 锁定 / 保持逻辑
+        if pose is not None and pose.center_world is not None and best is not None:
+            dist_w = None
+            if self._last_world is not None:
                 dist_w = float(np.linalg.norm(pose.center_world - self._last_world))
-                consistent = dist_w <= self.ctrl.lock_gate_world_m
-            if consistent:
-                self._lock_count += 1
-            else:
-                # 目标切换或首帧：清空历史与锁定计数，从当前样本重新开始
-                self._lock_count = 1
-                self._hist.clear()
-                self._omega_ema = None
-                self._omega_ready = False
-                self._settle = 0
-            self._last_px = px
-            self._last_world = None if pose.center_world is None else pose.center_world.copy()
+            self._last_px = (float(best.center[0]), float(best.center[1]))
+            self._last_world = pose.center_world.copy()
             self._last_valid_t = t
             self._missed = 0
             self._last_pose = pose
             self._last_det = best
-            locked = self._lock_count >= self.ctrl.lock_frames
-        else:
-            self._missed += 1
-            if self._last_valid_t is None or t - self._last_valid_t > self.ctrl.lost_timeout_s:
-                self._clear_tracking()
-                self.state = STATE_SEARCH
-
-        debug["pose_ok"] = pose is not None
-        if pose is not None and pose.center_world is not None:
+            debug["pose_ok"] = True
             debug["pose"] = {
                 "center_world": [round(float(v), 5) for v in pose.center_world],
                 "theta_rad": round(pose.theta, 5),
@@ -366,63 +420,111 @@ class OfficialAimController:
                 "reproj_px": round(pose.reproj_px, 4),
                 "det_conf": round(best.confidence, 4) if best else None,
             }
-
-        if not locked or pose is None:
-            # 尚未稳定锁定：保持指向，等待多帧确认
-            debug["lock_count"] = self._lock_count
-            if self._lock_count == 0:
+            if self.state in (STATE_SEARCH, STATE_LOCK):
+                # 等云台回到轴心且基本静止后再累计锁定帧，避免运动中的 PnP 噪声
+                center_err = 0.0
+                if gimbal_current.valid:
+                    center_err = max(
+                        abs(wrap_pi(self._center_yaw - gimbal_current.yaw)),
+                        abs(self._center_pitch - gimbal_current.pitch),
+                    )
+                consistent = (dist_w is not None
+                              and dist_w <= self.ctrl.lock_gate_world_m)
+                if gimbal_current.valid and center_err <= 0.05 and consistent:
+                    self._lock_count += 1
+                else:
+                    self._lock_count = 1
+                if (gimbal_current.valid and center_err <= 0.05
+                        and self._lock_count >= self.ctrl.lock_frames):
+                    self.state = STATE_AIM
+                else:
+                    self.state = STATE_LOCK if self._lock_count >= 1 else STATE_SEARCH
+                    self._settle = 0
+                    debug["lock_count"] = self._lock_count
+                    return self._hold_output(debug)
+            elif self.state == STATE_AIM:
+                # 3s 换靶：世界坐标明显跳开时重新确认目标，但继续以当前姿态跟踪
+                if dist_w is not None and dist_w > self.ctrl.switch_gate_world_m:
+                    self._lock_count = 1
+                    self._settle = 0
+                    self._theta_buf.clear()
+                    self._theta_ema = None
+                    self._push_theta(t, pose.theta)
+                else:
+                    self._lock_count += 1
+        else:
+            self._missed += 1
+            if self.state == STATE_AIM:
+                # 在 AIM 中偶发漏检/位姿不通过：保持上一次瞄准角，短时等待重新捕获
+                # （绝不切回轴心，否则云台来回摆动会形成失稳循环）
+                self._settle = 0
+                if (self._last_valid_t is None
+                        or t - self._last_valid_t > self.ctrl.lost_timeout_s):
+                    self._clear_tracking()
+                    self.state = STATE_SEARCH
+                    return self._hold_output(debug)
+                debug["reacquire"] = True
+                debug["lock_count"] = self._lock_count
+                return self._hold_output(debug, STATE_AIM)
+            # SEARCH/LOCK 阶段无有效位姿：继续指向轴心等待
+            self._settle = 0
+            if (self._last_valid_t is None
+                    or t - self._last_valid_t > self.ctrl.lost_timeout_s):
+                self._lock_count = 0
                 self.state = STATE_SEARCH
-            else:
+            elif self._lock_count > 0:
                 self.state = STATE_LOCK
+            debug["lock_count"] = self._lock_count
             return self._hold_output(debug)
 
-        # 3) 在线角运动模型（跨换靶 72° 相位跟踪，自动选择线性/二次/正弦模型）
-        # 先触发拟合；ready 在拟合后才可知，不能提前短路。
-        omega_hat = float(self.motion.velocity_at(t))
+        # 3) AIM：运动模型 + 预测拦截
+        static_ok = bool(self.motion.static_hint(t))
+        raw_theta = float(pose.theta)
+        theta_med = self._recent_theta_median(t, 0.14)
         ready = bool(self.motion.ready)
-        omega_acc = float(self.motion.accel_at(t)) if ready else 0.0
-        moving = bool(ready and self.motion.moving
-                      and abs(omega_hat) >= self.ctrl.omega_zero_deadband)
-        omega_use = omega_hat if moving else 0.0
-        self.omega = omega_hat
-        self.omega_ready = ready
-
-        # 4) 预测拦截点：图像采集 -> 当前处理 -> 开火指令生效 -> 弹丸飞行
-        #    全链路时延都叠加到运动模型的时间参数上；固定靶时退化为无提前量。
-        delay_to_fire = age + float(self.ctrl.fire_latency_s)
-        if moving:
-            def _motion_delta(t_hit_from_fire: float) -> float:
-                return self.motion.delta(t, t + delay_to_fire + max(0.0, float(t_hit_from_fire)))
-
-            yaw_d, pitch_d, t_hit, P_pred, spawn = predict_intercept(
-                self.geom, pose.theta, omega_hat, self.geom.target_radius_m, speed,
-                init_yaw=gimbal_current.yaw, init_pitch=gimbal_current.pitch,
-                lead_iters=self.ctrl.lead_iters,
-                delta_angle_fn=_motion_delta,
-            )
+        omega_hat = float(self.motion.velocity_at(t))
+        model_moving = bool(ready and self.motion.moving
+                            and abs(omega_hat) >= self.ctrl.omega_zero_deadband)
+        if static_ok and theta_med is not None:
+            # 固定靶：用最近 0.14 s 的中位数作为靶极角，切断“PnP 噪声 → 云台摆动
+            # → 云台时间对齐误差 → 更大 PnP 噪声”的反馈环。
+            theta_use = theta_med
+        elif model_moving:
+            # 运动靶：用在线模型在 t 时刻的相位，抑制单帧 PnP 噪声。
+            ph = float(self.motion.predict_phase(t))
+            theta_use = raw_theta + wrap_period(ph - raw_theta)
+        elif ready:
+            ph = float(self.motion.predict_phase(t))
+            theta_use = raw_theta + wrap_period(ph - raw_theta)
         else:
-            yaw_d, pitch_d, t_hit, P_pred, spawn = predict_intercept(
-                self.geom, pose.theta, 0.0, self.geom.target_radius_m, speed,
-                init_yaw=gimbal_current.yaw, init_pitch=gimbal_current.pitch,
-                lead_iters=self.ctrl.lead_iters,
-            )
-        yaw_d = float(np.clip(yaw_d, -self.geom.yaw_limit_rad, self.geom.yaw_limit_rad))
-        pitch_d = float(np.clip(pitch_d, self.geom.pitch_min_rad, self.geom.pitch_max_rad))
+            # 运动模型尚未就绪：用一阶低通抑制单帧跳变，但不引入明显滞后。
+            if self._theta_ema is None:
+                self._theta_ema = raw_theta
+            else:
+                d = wrap_pi(raw_theta - self._theta_ema)
+                self._theta_ema = raw_theta if abs(d) > 0.4 else self._theta_ema + 0.55 * d
+            theta_use = float(self._theta_ema)
+        pred = self._predict(pose, gimbal_current, speed, t, age, static_ok, theta_use)
+        yaw_d = pred["yaw_d"]
+        pitch_d = pred["pitch_d"]
         self._update_ff(control_t, yaw_d, pitch_d)
+        # 记录最后一次瞄准指令；后续短时丢帧时保持该指令而不是回轴心
+        self._hold_yaw = yaw_d
+        self._hold_pitch = pitch_d
 
-        # 5) 开火门限
+        # 4) 开火门限
         e_yaw = wrap_pi(yaw_d - gimbal_current.yaw)
         e_pitch = pitch_d - gimbal_current.pitch
         aim_err = max(abs(e_yaw), abs(e_pitch)) if gimbal_current.valid else float("inf")
-        if gimbal_current.valid and ready and aim_err <= self.ctrl.aim_tol_rad:
+        if gimbal_current.valid and aim_err <= self.ctrl.aim_tol_rad:
             self._settle += 1
         else:
             self._settle = 0
         cooldown_ok = (control_t - self._last_shot_t) >= self.ctrl.cooldown_s
         limit_ok = self.ctrl.max_shots <= 0 or self.shots_fired < self.ctrl.max_shots
-        # 位置解算残差小且本次目标连续可见时允许开火
+        motion_ok = bool(pred["ready"] or static_ok)
         can_fire = (
-            gimbal_current.valid and ready and cooldown_ok and limit_ok
+            gimbal_current.valid and motion_ok and cooldown_ok and limit_ok
             and self._settle >= self.ctrl.settle_frames
             and pose.reproj_px <= self.ctrl.max_reproj_px
         )
@@ -436,12 +538,18 @@ class OfficialAimController:
         debug.update({
             "lock_count": self._lock_count,
             "theta_rad": round(pose.theta, 5),
-            "omega": round(omega_hat, 4),
-            "omega_accel": round(omega_acc, 4),
+            "theta_used": round(float(theta_use), 5),
+            "center_world": [round(float(v), 5) for v in pose.center_world],
+            "reproj_px": round(float(pose.reproj_px), 4),
+            "omega": round(pred["omega_hat"], 4),
+            "omega_accel": round(pred["omega_acc"], 4),
             "motion_model": getattr(self.motion._fit, "kind", "none"),
             "motion_rmse": round(float(getattr(self.motion._fit, "rmse_rad", 0.0)), 5),
-            "omega_use": round(omega_use, 4),
-            "omega_ready": bool(ready),
+            "omega_use": round(pred["omega_use"], 4),
+            "omega_ready": bool(pred["ready"]),
+            "static": bool(static_ok),
+            "moving": bool(pred["moving"]),
+            "motion_ok": bool(motion_ok),
             "yaw_des": round(yaw_d, 5),
             "pitch_des": round(pitch_d, 5),
             "yaw_err": round(e_yaw, 5) if gimbal_current.valid else None,
@@ -449,16 +557,14 @@ class OfficialAimController:
             "aim_err": round(aim_err, 5) if math.isfinite(aim_err) else None,
             "settle": self._settle,
             "ff": [round(self._ff_yaw, 4), round(self._ff_pitch, 4)],
-            "t_hit": round(float(t_hit), 4),
-            "delay_to_fire": round(delay_to_fire, 4),
-            "P_pred": [round(float(v), 4) for v in P_pred],
+            "t_hit": round(float(pred["t_hit"]), 4),
+            "delay_to_fire": round(pred["delay_to_fire"], 4),
+            "P_pred": [round(float(v), 4) for v in pred["P_pred"]],
         })
 
         if can_fire:
             self.shots_fired += 1
             self._last_shot_t = control_t
-            self._hold_yaw = yaw_d
-            self._hold_pitch = pitch_d
             self._settle = 0
             self.state = STATE_VERIFY
             out.mode = 2
@@ -470,8 +576,10 @@ class OfficialAimController:
                 "kind": "fire", "t": round(control_t, 4), "t_image": round(t, 4),
                 "shots": self.shots_fired,
                 "yaw": round(yaw_d, 5), "pitch": round(pitch_d, 5),
-                "omega": round(omega_hat, 4), "omega_accel": round(omega_acc, 4),
+                "omega": round(pred["omega_hat"], 4),
+                "omega_accel": round(pred["omega_acc"], 4),
                 "motion_model": getattr(self.motion._fit, "kind", "none"),
-                "t_hit": round(float(t_hit), 4),
+                "t_hit": round(float(pred["t_hit"]), 4),
+                "static": bool(static_ok),
             })
         return out

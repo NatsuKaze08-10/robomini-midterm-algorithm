@@ -6,7 +6,7 @@
 * 蓝方发射架位于 (0, -2.07, 0.31)，初始朝向 +Y；红方位于 (0, +2.07, 0.31)，初始朝向 -Y。
 * 能量机关靶心：p = axis + R*(cos(theta), 0, sin(theta))，
   蓝方 axis=(0,-0.116,0.928)，红方 axis=(0,+0.116,0.928)，R=0.35；
-  theta_i(t) = theta0_i - hub_angle（theta0 见 BASE_ANGLES_DEG）。
+  theta_i(t) = theta0_i - mechanism_phase（theta0 见 BASE_ANGLES_DEG）。
 * 云台 yaw：绕世界 +Z，逆时针（俯视）为正，零位沿本方初始朝向；
   pitch 抬头为正（绕 pitch_link +X 轴），范围 [-10°, +45°]。
 * pitch 轴原点世界坐标 (0, launcher_y, 0.495)，R_world_pitch = Rz(base_yaw + yaw) @ Rx(pitch)。
@@ -156,9 +156,9 @@ def project_world(
     return u, v, z
 
 
-def target_angle(geom: GeometryConfig, index: int, hub_angle: float) -> float:
+def target_angle(geom: GeometryConfig, index: int, mechanism_phase: float) -> float:
     theta0 = BASE_ANGLES_RAD[geom.team][index]
-    return wrap_pi(theta0 - float(hub_angle))
+    return wrap_pi(theta0 - float(mechanism_phase))
 
 
 def target_center(geom: GeometryConfig, theta: float) -> np.ndarray:

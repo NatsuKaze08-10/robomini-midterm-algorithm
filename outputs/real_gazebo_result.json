@@ -1,0 +1,160 @@
+{
+  "title": "2027 机甲杯算法考核 · 真实 Gazebo 四阶段实跑结果",
+  "is_real_gazebo": true,
+  "date": "2026-12-18",
+  "environment": {
+    "os": "Windows 11 + WSL2 Ubuntu 24.04.5 LTS (kernel 6.18.58.1-microsoft-standard-WSL2)",
+    "ros2": "ROS 2 Jazzy",
+    "gazebo": "Gazebo Harmonic 8.15.0",
+    "render": "CPU llvmpipe（WSL 内无 NVIDIA GPU 直通；WSL VHDX 位于 D 盘 D:\\WSL\\Ubuntu-24.04\\ext4.vhdx）",
+    "official_sim": "https://github.com/tianze-dev/robomini_sim",
+    "note": "WSL CPU 渲染 RTF 约 0.17，因此墙钟时间约为仿真时间的 6 倍；原生 Ubuntu+RTX 5060 上会快很多。"
+  },
+  "score": {
+    "official_auto_score": 900,
+    "max_score": 900,
+    "stages_completed": 4,
+    "stage_order": [
+      "fixed",
+      "random_fixed",
+      "small",
+      "big"
+    ],
+    "stages": [
+      {
+        "stage": 1,
+        "mode": "fixed",
+        "name": "FIXED 固定靶",
+        "hits": 5,
+        "points_per_hit": 30,
+        "score_before": 0,
+        "score_after": 150,
+        "cumulative_after": 150
+      },
+      {
+        "stage": 2,
+        "mode": "random_fixed",
+        "name": "RANDOM_FIXED 随机固定靶",
+        "hits": 5,
+        "points_per_hit": 40,
+        "score_before": 150,
+        "score_after": 350,
+        "cumulative_after": 350
+      },
+      {
+        "stage": 3,
+        "mode": "small",
+        "name": "SMALL 小能量机关",
+        "hits": 5,
+        "points_per_hit": 50,
+        "score_before": 350,
+        "score_after": 600,
+        "cumulative_after": 600
+      },
+      {
+        "stage": 4,
+        "mode": "big",
+        "name": "BIG 大能量机关",
+        "hits": 5,
+        "points_per_hit": 60,
+        "score_before": 600,
+        "score_after": 900,
+        "cumulative_after": 900
+      }
+    ]
+  },
+  "shots": {
+    "fire_commands": 21,
+    "valid_hits": 20,
+    "invalid_hits": 0,
+    "no_hit_timeouts": 1,
+    "hit_rate": 0.9524,
+    "note": "第 17 发未收到命中回执，VERIFY 超时后自动重锁并继续；第 21 发命中后达到 900 分并停止。"
+  },
+  "timing": {
+    "sim_first_hit_s": 0.746,
+    "sim_last_hit_s": 14.893,
+    "wall_first_to_last_hit_s": 95.4,
+    "wall_offsets_from_first_hit_s": {
+      "5": 16.3,
+      "10": 38.9,
+      "15": 64.7,
+      "20": 95.4
+    },
+    "sim_span_first_to_last_s": 14.147
+  },
+  "video": {
+    "path": "demo/真实Gazebo四阶段_900分.mp4",
+    "frames": 383,
+    "fps": 10.0,
+    "width": 1280,
+    "height": 720,
+    "duration_s": 38.3
+  },
+  "trace": {
+    "frames": 758,
+    "max_sim_t_s": 15.334,
+    "states": {
+      "SEARCH": 18,
+      "LOCK": 168,
+      "AIM": 361,
+      "VERIFY": 211
+    },
+    "fire_events": 21,
+    "aim_err_deg": {
+      "min": 0.112,
+      "max": 0.686
+    },
+    "reproj_px": {
+      "mean": 0.039,
+      "max": 0.31
+    },
+    "stale_frame_drops": 3,
+    "invalid_hit_logged": 0
+  },
+  "hit_residual_diagnostic": {
+    "note": "独立诊断运行（truth_logger 仅离线读取 /rune/state 用于评估，算法包内不存在该订阅）",
+    "n_first20": 20,
+    "mean_mm": 27.6,
+    "std_mm": 5.5,
+    "median_mm": 28.0,
+    "max_mm": 36.3,
+    "by_stage_mm": {
+      "fixed": {
+        "n": 5,
+        "mean": 31.7,
+        "max": 36.3
+      },
+      "random_fixed": {
+        "n": 5,
+        "mean": 26.2,
+        "max": 33.7
+      },
+      "small": {
+        "n": 5,
+        "mean": 26.0,
+        "max": 31.5
+      },
+      "big": {
+        "n": 5,
+        "mean": 26.6,
+        "max": 34.4
+      }
+    },
+    "all_hits_count": 28,
+    "all_fire_commands": 28,
+    "all_valid_hits": 28
+  },
+  "evidence": {
+    "run_dir": "outputs/real_gazebo_20261218/",
+    "video": "demo/真实Gazebo四阶段_900分.mp4",
+    "run_log": "outputs/real_gazebo_20261218/run.log",
+    "trace": "outputs/real_gazebo_20261218/aim_trace.jsonl",
+    "snapshots": "outputs/real_gazebo_20261218/snapshots/（47 张 JPG + JSON）",
+    "debug": "outputs/real_gazebo_20261218/debug/（45 张调试图 + 21 份开火 JSON）"
+  },
+  "compliance": {
+    "algorithm_uses_rune_state": false,
+    "note": "算法包只订阅 /camera/image_raw、/camera/camera_info、/gimbal_to_vision 与 /rune/hit；truth_logger 仅用于独立诊断评估，不在 robomini_aim 内。"
+  }
+}

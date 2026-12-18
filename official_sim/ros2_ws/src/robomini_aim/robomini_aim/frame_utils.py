@@ -22,7 +22,8 @@ def image_msg_to_bgr(msg) -> Optional[np.ndarray]:
         return None
     enc = str(msg.encoding).lower()
     step = int(msg.step) if msg.step else w * 3
-    raw = np.frombuffer(bytes(msg.data), dtype=np.uint8)
+    # 直接零拷贝读取消息缓冲区；msg.data 本身支持缓冲协议，避免每帧额外复制 2.7 MB
+    raw = np.frombuffer(msg.data, dtype=np.uint8)
     try:
         if enc in ("rgb8", "bgr8"):
             rows = raw.reshape(h, step)[:, : w * 3].reshape(h, w, 3)

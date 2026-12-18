@@ -117,7 +117,8 @@ class ControlConfig:
     # 状态机/确认
     lock_frames: int = 2              # 连续 N 帧看到同一待激活靶才跟踪
     lock_gate_px: float = 45.0        # （保留）候选中心像素门限
-    lock_gate_world_m: float = 0.07   # 相邻帧候选靶心世界坐标一致性门限（云台转动不影响）
+    lock_gate_world_m: float = 0.12   # 相邻帧候选靶心世界坐标一致性门限（含 PnP 深度误差余量）
+    switch_gate_world_m: float = 0.18 # AIM 中世界坐标跳开超过此值视为换靶（五靶间距约 0.41 m）
     max_reproj_px: float = 2.5
     lost_timeout_s: float = 0.30
     # ω 估计
@@ -133,8 +134,8 @@ class ControlConfig:
     motion_linear_window_s: float = 0.36
     motion_quad_window_s: float = 0.58
     motion_holdout_s: float = 0.095
-    motion_min_samples: int = 3
-    motion_min_span_s: float = 0.085
+    motion_min_samples: int = 4
+    motion_min_span_s: float = 0.12
     motion_max_rmse_rad: float = 0.045
     motion_max_gap_s: float = 0.35
     # 图像采样到开火指令生效的链路时延（可配置；节点会再用 header.stamp 实测补偿）
@@ -146,7 +147,9 @@ class ControlConfig:
     max_ff_yaw: float = 2.6
     max_ff_pitch: float = 2.0
     # 开火
-    aim_tol_rad: float = 0.0065          # 约 0.37°，弹着点偏差 ~13 mm
+    # 0.014 rad ≈ 0.80°，在 1.9 m 距离处弹着偏差约 27 mm，远小于 117.5 mm 命中半径；
+    # 原 0.0065 rad 与 20 Hz 云台状态反馈分辨率叠加后过于苛刻，导致真实 Gazebo 下迟迟不满足开火条件。
+    aim_tol_rad: float = 0.014
     settle_frames: int = 2
     verify_timeout_s: float = 0.42       # 弹丸在飞 0.17 s + 裁判回执余量
     cooldown_s: float = 0.32             # 距上次开火最短间隔

@@ -1,4 +1,6 @@
 {
+  "is_real_gazebo": false,
+  "note": "离线协议验证台 MockRuneSim 结果，非真实 Gazebo",
   "team": "blue",
   "seed": 7,
   "control_mode": "auto",

@@ -1,0 +1,216 @@
+{
+  "t_image": 2.2,
+  "gimbal_capture": {
+    "yaw": -0.112648,
+    "pitch": 0.295547,
+    "valid": true
+  },
+  "gimbal_now": {
+    "yaw": -0.137163,
+    "pitch": 0.312637,
+    "valid": true
+  },
+  "processing_ms": 34.06,
+  "detections": [
+    {
+      "state": "standby",
+      "state_cn": "待激活",
+      "center": [
+        671.15,
+        435.79
+      ],
+      "confidence": 0.9715,
+      "geometry_score": 0.9912,
+      "bar_quality": 0.9436,
+      "n_bars": 4,
+      "bbox": [
+        633.63,
+        398.3,
+        74.78,
+        75.34
+      ],
+      "bars": [
+        {
+          "cx": 646.76,
+          "cy": 444.86,
+          "long": 23.48,
+          "short": 12.06,
+          "angle_deg": 158.96,
+          "confidence": 0.9496
+        },
+        {
+          "cx": 681.54,
+          "cy": 460.27,
+          "long": 24.03,
+          "short": 11.82,
+          "angle_deg": 66.8,
+          "confidence": 0.9488
+        },
+        {
+          "cx": 660.96,
+          "cy": 411.39,
+          "long": 23.46,
+          "short": 11.77,
+          "angle_deg": 67.38,
+          "confidence": 0.9455
+        },
+        {
+          "cx": 695.36,
+          "cy": 426.62,
+          "long": 23.41,
+          "short": 11.94,
+          "angle_deg": 159.44,
+          "confidence": 0.9304
+        }
+      ]
+    },
+    {
+      "state": "activated",
+      "state_cn": "已激活",
+      "center": [
+        477.0,
+        313.0
+      ],
+      "confidence": 0.9498,
+      "geometry_score": 1.0,
+      "bar_quality": 0.9996,
+      "n_bars": 2,
+      "bbox": [
+        439.0,
+        307.0,
+        76.0,
+        12.0
+      ],
+      "bars": [
+        {
+          "cx": 450.5,
+          "cy": 313.5,
+          "long": 23.0,
+          "short": 11.0,
+          "angle_deg": 0.0,
+          "confidence": 0.9996
+        },
+        {
+          "cx": 503.5,
+          "cy": 312.5,
+          "long": 23.0,
+          "short": 11.0,
+          "angle_deg": 0.0,
+          "confidence": 0.9996
+        }
+      ]
+    },
+    {
+      "state": "activated",
+      "state_cn": "已激活",
+      "center": [
+        615.37,
+        669.29
+      ],
+      "confidence": 0.9473,
+      "geometry_score": 0.9998,
+      "bar_quality": 0.9942,
+      "n_bars": 2,
+      "bbox": [
+        579.25,
+        636.73,
+        71.79,
+        65.46
+      ],
+      "bars": [
+        {
+          "cx": 637.2,
+          "cy": 650.04,
+          "long": 25.5,
+          "short": 12.96,
+          "angle_deg": 138.37,
+          "confidence": 0.9985
+        },
+        {
+          "cx": 593.53,
+          "cy": 688.54,
+          "long": 26.43,
+          "short": 13.17,
+          "angle_deg": 138.81,
+          "confidence": 0.99
+        }
+      ]
+    },
+    {
+      "state": "activated",
+      "state_cn": "已激活",
+      "center": [
+        359.9,
+        688.77
+      ],
+      "confidence": 0.9447,
+      "geometry_score": 1.0,
+      "bar_quality": 0.9883,
+      "n_bars": 2,
+      "bbox": [
+        320.38,
+        659.38,
+        78.92,
+        58.69
+      ],
+      "bars": [
+        {
+          "cx": 384.62,
+          "cy": 705.08,
+          "long": 26.07,
+          "short": 13.87,
+          "angle_deg": 33.69,
+          "confidence": 0.9929
+        },
+        {
+          "cx": 335.19,
+          "cy": 672.46,
+          "long": 26.35,
+          "short": 13.87,
+          "angle_deg": 33.69,
+          "confidence": 0.9837
+        }
+      ]
+    }
+  ],
+  "poses": [
+    {
+      "index": 0,
+      "state": "standby",
+      "center_world": [
+        0.27237,
+        -0.14785,
+        1.02171
+      ],
+      "theta_rad": 0.33136,
+      "radius_m": 0.28804,
+      "reproj_px": 0.0052
+    }
+  ],
+  "aim": {
+    "0": {
+      "index": 0,
+      "theta_rad": 0.33136002269424486,
+      "center_world": [
+        0.2723682151175175,
+        -0.14784780762362726,
+        1.0217069666141942
+      ],
+      "radius_m": 0.28803722016145067,
+      "reproj_px": 0.005212597776287895,
+      "yaw_target_rad": -0.1677826451331839,
+      "pitch_target_rad": 0.33041780361473994,
+      "delta_yaw_rad": -0.0551346451331839,
+      "delta_pitch_rad": 0.03487080361473993,
+      "omega_rad_s": 0.0,
+      "motion_model": "linear",
+      "t_hit_s": 0.16459698702541598,
+      "P_pred": [
+        0.3309602670019429,
+        -0.116,
+        1.0418652785795681
+      ],
+      "bullet_speed_mps": 12.0
+    }
+  }
+}
