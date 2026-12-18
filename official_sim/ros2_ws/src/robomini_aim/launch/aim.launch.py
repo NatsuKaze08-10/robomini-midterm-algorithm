@@ -24,6 +24,7 @@ def generate_launch_description():
         DeclareLaunchArgument("side", default_value="blue", description="蓝/红方：blue / red"),
         DeclareLaunchArgument("launch_sim", default_value="true", description="是否同时启动官方 robomini_sim"),
         DeclareLaunchArgument("gui", default_value="false", description="Gazebo 是否打开界面（传递给 sim.launch.py）"),
+        DeclareLaunchArgument("render_backend", default_value="auto", description="Gazebo 渲染后端 auto/gpu/cpu（传递给 sim.launch.py）"),
         DeclareLaunchArgument("control_mode", default_value="auto", description="官方计分模式：auto / manual"),
         DeclareLaunchArgument("ammo_mode", default_value="unlimited", description="官方弹药模式：unlimited / counting"),
         DeclareLaunchArgument("auto_advance", default_value="true", description="四阶段完成后自动进入下一阶段"),
@@ -65,6 +66,7 @@ def generate_launch_description():
         launch_arguments={
             "side": side,
             "gui": LaunchConfiguration("gui"),
+            "render_backend": LaunchConfiguration("render_backend"),
             "control_mode": LaunchConfiguration("control_mode"),
             "ammo_mode": LaunchConfiguration("ammo_mode"),
             "auto_advance": LaunchConfiguration("auto_advance"),

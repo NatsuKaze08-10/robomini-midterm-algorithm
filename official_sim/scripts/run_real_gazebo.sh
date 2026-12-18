@@ -7,6 +7,7 @@
 # 选项：
 #   --side blue|red       阵方（默认 blue）
 #   --gui                 打开 Gazebo 界面（默认无头）
+#   --render-backend M    Gazebo 渲染后端 auto|gpu|cpu（默认 auto）
 #   --window              打开 OpenCV 实时画面窗口（需要 DISPLAY）
 #   --evidence            在 ./real_run_<时间>/ 保存截图、位姿 JSON、开火调试与日志
 #   --seconds N           运行约 N 秒后自动退出（默认 0=一直运行，Ctrl+C 停止）
@@ -18,6 +19,7 @@ set -euo pipefail
 SIM_ROOT="${ROBOMINI_SIM_ROOT:-}"
 SIDE="blue"
 GUI="false"
+RENDER_BACKEND="auto"
 WINDOW="false"
 EVIDENCE="false"
 SECONDS_TO_RUN=0
@@ -31,6 +33,7 @@ while [[ $# -gt 0 ]]; do
     --sim-root) SIM_ROOT="$(cd "$2" && pwd)"; shift 2 ;;
     --side) SIDE="$2"; shift 2 ;;
     --gui) GUI="true"; shift ;;
+    --render-backend) RENDER_BACKEND="$2"; shift 2 ;;
     --window) WINDOW="true"; shift ;;
     --evidence) EVIDENCE="true"; shift ;;
     --seconds) SECONDS_TO_RUN="$2"; shift 2 ;;
@@ -85,9 +88,9 @@ if [[ "$SECONDS_TO_RUN" -gt 0 ]]; then
   EXTRA_ARGS+=("max_frames:=$((SECONDS_TO_RUN * 60 / VIEWER_STRIDE))")
 fi
 
-echo "[run] side=$SIDE gui=$GUI window=$WINDOW viewer=$RUN_VIEWER launch_sim=$LAUNCH_SIM sim_root=$SIM_ROOT"
+echo "[run] side=$SIDE gui=$GUI render=$RENDER_BACKEND window=$WINDOW viewer=$RUN_VIEWER launch_sim=$LAUNCH_SIM sim_root=$SIM_ROOT"
 CMD=(ros2 launch robomini_aim aim.launch.py
-  "side:=$SIDE" "gui:=$GUI" "launch_sim:=$LAUNCH_SIM"
+  "side:=$SIDE" "gui:=$GUI" "render_backend:=$RENDER_BACKEND" "launch_sim:=$LAUNCH_SIM"
   "run_viewer:=$RUN_VIEWER" "viewer_headless:=$VIEWER_HEADLESS"
   "viewer_stride:=$VIEWER_STRIDE" "${EXTRA_ARGS[@]}")
 
