@@ -12,7 +12,7 @@
 - 渲染为 CPU llvmpipe，无 NVIDIA GPU 直通，RTF 约 0.17
 - WSL 虚拟磁盘为 `D:\WSL\Ubuntu-24.04\ext4.vhdx`
 - 官方仿真为 <https://github.com/tianze-dev/robomini_sim>
-- 工程为 `robomini_alg_v2_官方仿真对齐版`
+- 工程为 `robomini_alg_v3_真实Gazebo验证版`
 
 CPU 渲染启动前设置如下。
 

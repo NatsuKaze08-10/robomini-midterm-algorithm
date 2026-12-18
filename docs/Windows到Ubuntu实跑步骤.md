@@ -36,7 +36,7 @@ wsl.exe -d Ubuntu-24.04
 WSL 会自动把 D 盘挂载到 `/mnt/d`。工程与证据路径如下。
 
 ```text
-/mnt/d/APP/Codex/2026-12-18/ai-1-2/work/robomini/extracted/robomini_alg_v2_官方仿真对齐版
+/mnt/d/APP/Codex/2026-12-18/ai-1-2/work/robomini/robomini_alg_v3_真实Gazebo验证版
 /mnt/d/APP/Codex/2026-12-18/ai-1-2/work/robomini/robomini_sim
 /mnt/d/APP/Codex/2026-12-18/ai-1-2/work/robomini/wsl
 ```
@@ -54,7 +54,7 @@ export LIBGL_ALWAYS_SOFTWARE=1
 unset ROBOMINI_GLX
 source /opt/ros/jazzy/setup.bash
 source /root/robomini_sim/ros2_ws/install/setup.bash
-cd /mnt/d/APP/Codex/2026-12-18/ai-1-2/work/robomini/extracted/robomini_alg_v2_官方仿真对齐版
+cd /mnt/d/APP/Codex/2026-12-18/ai-1-2/work/robomini/robomini_alg_v3_真实Gazebo验证版
 bash official_sim/scripts/run_real_gazebo.sh \
   --sim-root /root/robomini_sim --side blue --render-backend cpu \
   --evidence --trace --video-fps 10 --seconds 900

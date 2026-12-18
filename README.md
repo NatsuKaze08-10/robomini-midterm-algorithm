@@ -1,6 +1,6 @@
 # 机甲杯算法考核 · 能量机关灯效识别与自动打靶
 
-> 校内机甲杯算法考核（视觉算法方向，70 分）完整实现，覆盖灯效识别与标注、相机实时显示、待激活靶位姿与枪管转角解算、四阶段自动击打。
+> 机甲杯算法考核（视觉算法方向，70 分）完整实现，覆盖灯效识别与标注、相机实时显示、待激活靶位姿与枪管转角解算、四阶段自动击打。
 > 全部任务统一采用官方仿真包 [tianze-dev/robomini_sim](https://github.com/tianze-dev/robomini_sim) 的几何、相机、靶灯、云台、弹道与规则参数。核心算法位于官方 ROS 2 适配包 `official_sim/ros2_ws/src/robomini_aim`，并配套协议一致的离线闭环验证台 `official_sim/scripts/offline_mock_sim.py`。
 
 > **验证口径声明（2026-12-18 更新）** 已在 WSL2 Ubuntu 24.04.5 LTS + ROS 2 Jazzy + Gazebo Harmonic 8.15.0 中完成真实 Gazebo 四阶段实跑，最终录制成绩 **900/900**。离线协议验证台 MockRuneSim 保留为回归测试工具，相关结果均明确标注为非 Gazebo。
@@ -83,7 +83,7 @@ bash official_sim/scripts/run_real_gazebo.sh \
 ## 4. 工程结构
 
 ```text
-robomini_alg_v2_官方仿真对齐版/
+robomini_alg_v3_真实Gazebo验证版/
 ├── official_sim/
 │   ├── ros2_ws/src/robomini_aim/       # 官方 robomini_sim 的 ROS 2 适配包
 │   │   ├── launch/aim.launch.py
