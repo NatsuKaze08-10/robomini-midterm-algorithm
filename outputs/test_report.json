@@ -1,0 +1,191 @@
+{
+  "total": 37,
+  "passed": 37,
+  "results": [
+    {
+      "test": "camera.intrinsics",
+      "pass": true,
+      "detail": "1280×720，hfov=60° → fx=1108.513（理论 1108.513），cx=640.0，cy=360.0"
+    },
+    {
+      "test": "camera.world_roundtrip",
+      "pass": true,
+      "detail": "世界→相机→世界往返误差 3.48e-16 m"
+    },
+    {
+      "test": "camera.axis_center_proj",
+      "pass": true,
+      "detail": "枪管光轴前方 2 m 处投影 (640.0,402.3) px（深度 1.96 m）：水平居中，垂直偏 +42.3 px（相机高于俯仰轴 0.075 m）"
+    },
+    {
+      "test": "detect.counts",
+      "pass": true,
+      "detail": "红方静态场景（1 待激活 + 2 已激活）：检出待激活 1、已激活 2，未选中靶不误检"
+    },
+    {
+      "test": "detect.standby_bars",
+      "pass": true,
+      "detail": "待激活靶 4 条灯条全亮，置信度 0.978，四角点可用于 PnP"
+    },
+    {
+      "test": "detect.activated_bars",
+      "pass": true,
+      "detail": "已激活靶仅 2 条切向灯条亮，置信度 0.948, 0.921"
+    },
+    {
+      "test": "detect.center_px",
+      "pass": true,
+      "detail": "待激活靶检出中心与理论投影偏差 0.74 px"
+    },
+    {
+      "test": "detect.blue_team",
+      "pass": true,
+      "detail": "蓝方灯色（HSV 单段蓝色）下同样正确区分待激活/已激活"
+    },
+    {
+      "test": "pose.samples",
+      "pass": true,
+      "detail": "15 组随机位姿（含随机已激活靶/轮盘角/云台俯仰扰动）有效解算 13 组（其余样本待激活靶心移出画面下沿，属视场裁剪，非解算失败）"
+    },
+    {
+      "test": "pose.position_accuracy",
+      "pass": true,
+      "detail": "三维位置误差均值 6.40 mm / 最大 18.71 mm（以深度方向为主）"
+    },
+    {
+      "test": "pose.theta_accuracy",
+      "pass": true,
+      "detail": "极角 θ 误差均值 0.1820° / 最大 0.5219°"
+    },
+    {
+      "test": "pose.aim_angle_accuracy",
+      "pass": true,
+      "detail": "期望枪管 yaw 误差均值 0.0183° / 最大 0.0425°；pitch 均值 0.0275° / 最大 0.0801°"
+    },
+    {
+      "test": "pose.reproj",
+      "pass": true,
+      "detail": "重投影误差均值 0.089 px / 最大 0.270 px"
+    },
+    {
+      "test": "ballistic.static_aim",
+      "pass": true,
+      "detail": "静止靶解算 yaw=+9.291° pitch=+19.724°，弹着点距靶心 0.18 mm"
+    },
+    {
+      "test": "ballistic.lead_intercept",
+      "pass": true,
+      "detail": "飞行时间 165.0 ms，提前角 9.90°，弹着点与预测靶心偏差 0.01 mm"
+    },
+    {
+      "test": "ballistic.lead_direction",
+      "pass": true,
+      "detail": "预测点 = 当前极角 θ + ω·T_hit（一阶外推，方向正确）"
+    },
+    {
+      "test": "rules.initial_pending",
+      "pass": true,
+      "detail": "初始仅 1 个待激活靶 #4，其余未选中（全灭）"
+    },
+    {
+      "test": "sim.hit_activates",
+      "pass": true,
+      "detail": "命中待激活靶 #4：valid=True，+30 分，该靶转已激活，新待激活靶 #5，落点残差 13.8 mm"
+    },
+    {
+      "test": "sim.wrong_target_invalid",
+      "pass": true,
+      "detail": "命中已激活靶判无效（reason=already_active），不加分，总分仍为 30"
+    },
+    {
+      "test": "sim.switch_timer",
+      "pass": true,
+      "detail": "random_fixed 3 s 未命中：待激活靶 #3 → #2（超时换靶）"
+    },
+    {
+      "test": "sim.big_params",
+      "pass": true,
+      "detail": "大能量机关 a=0.8898（∈[0.780,1.045]），ω=1.9192（∈[1.884,2.000]）"
+    },
+    {
+      "test": "controller.no_referee_truth",
+      "pass": true,
+      "detail": "ROS 节点代码中无 /rune/state 订阅、无 RuneState 导入、控制器不读取 hub_angle/target_states 等裁判真值；仅用相机图像 + 云台反馈 + /rune/hit 回执闭环（命中引用 []）"
+    },
+    {
+      "test": "frame_utils.rgb_to_bgr",
+      "pass": true,
+      "detail": "rgb8 图像消息正确转换为 BGR（通道顺序 B=30,G=20,R=10）"
+    },
+    {
+      "test": "frame_utils.bgr8_and_stamp",
+      "pass": true,
+      "detail": "bgr8 原样保留，builtin_interfaces/Time 转秒 = 12.5"
+    },
+    {
+      "test": "time_sync.gimbal_buffer",
+      "pass": true,
+      "detail": "GimbalBuffer 按图像时刻取样本并短时外推：t=1.14 时 yaw=0.170（0.15+0.5×0.04）；时间域失配时退回最新样本 yaw=0.150 不乘错时间差"
+    },
+    {
+      "test": "time_sync.sim_clock",
+      "pass": true,
+      "detail": "ROS 仿真时钟下：图像时间=header.stamp，云台/now 直接用 /clock 当前时刻"
+    },
+    {
+      "test": "time_sync.wall_clock_mapping",
+      "pass": true,
+      "detail": "ROS 时钟为墙钟但图像带仿真时间戳：云台到达时刻映射到图像时间域，避免仿真/墙钟混用"
+    },
+    {
+      "test": "time_sync.zero_stamp_fallback",
+      "pass": true,
+      "detail": "header.stamp=0 时退回内部连续时钟，云台与当前时刻使用同一时间域"
+    },
+    {
+      "test": "motion.big_sine",
+      "pass": true,
+      "detail": "大机关（a=0.93, ω=1.955，规则范围）在线辨识选择 20/20 帧 sine，0.16~0.32 s 预测误差均值 0.025° / 最大 0.190°；换靶 72° 不重置相位历史"
+    },
+    {
+      "test": "motion.small_and_fixed",
+      "pass": true,
+      "detail": "小机关恒定 ω=π/3 选择 linear，估计 ω=-1.0482 rad/s（真值 -1.0472）；固定靶 ω=-0.0003 rad/s 判为静止"
+    },
+    {
+      "test": "ballistic.nonlinear_lead",
+      "pass": true,
+      "detail": "大机关非线性提前量：T_hit=170.0 ms，弹着点与真实靶心差 0.04 mm；同场景一阶匀速基线偏离 7.96 mm（非线性模型显著改善）"
+    },
+    {
+      "test": "detect.clean_fullres",
+      "pass": true,
+      "detail": "全分辨率 1280×720 干净画面：1 待激活 + 2 已激活，未选中靶零误检"
+    },
+    {
+      "test": "detect.adaptive_fallback",
+      "pass": true,
+      "detail": "压暗至主阈值 0 检出时，鲁棒回退恢复 1 待激活 + 2 已激活（保留四灯/两灯几何校验）"
+    },
+    {
+      "test": "detect.robust_variants",
+      "pass": true,
+      "detail": "降亮/褪色/模糊/噪声/JPEG 压缩下仍检出待激活与已激活（压暗×0.40:1+2，褪色混合 50% 灰:1+2，高斯模糊 5×5:1+2，高斯噪声 σ=25:1+2，JPEG 质量 25:1+2）"
+    },
+    {
+      "test": "detect.no_false_positive",
+      "pass": true,
+      "detail": "全暗/中灰/灰度渐变空场景零误检（{'全暗空场': 0, '中灰空场': 0, '灰度渐变': 0}）"
+    },
+    {
+      "test": "closed_loop.four_stages",
+      "pass": true,
+      "detail": "官方协议离线闭环（蓝方 seed 7，0.5× 加速）：四阶段完成，官方 auto 分 900/900，发射 20 命中 20 脱靶 0，仿真 10.17 s（计算耗时 17.5 s）"
+    },
+    {
+      "test": "closed_loop.hit_residual",
+      "pass": true,
+      "detail": "各阶段：fixed 5/5 2.50s, random_fixed 5/5 2.33s, small 5/5 2.43s, big 5/5 2.88s；命中落点距靶心残差最大 29.9 mm（门限 117.5 mm）"
+    }
+  ]
+}

@@ -1,0 +1,332 @@
+{
+  "generated_at": "2026-12-18 17:12:51",
+  "team": "red",
+  "seed": 7,
+  "control_mode": "auto",
+  "environment": "official_protocol_mock (official_sim/scripts/offline_mock_sim.py)",
+  "is_real_gazebo": false,
+  "environment_note": "纯 Python/OpenCV 离线协议验证台；真实 Gazebo Harmonic 尚未实跑，结果不等同于官方仿真实测",
+  "sim_setup": {
+    "dt_s": 0.016667,
+    "camera": {
+      "width": 1280,
+      "height": 720,
+      "fx": 1108.513,
+      "fy": 1108.513,
+      "cx": 640.0,
+      "cy": 360.0,
+      "hfov_deg": 60.0
+    },
+    "target_radius_m": 0.35,
+    "axis": [
+      0.0,
+      0.116,
+      0.928
+    ],
+    "bar_ring_radius_m": 0.0475,
+    "hit_radius_m": 0.1175,
+    "ball_speed_mps": 12.0,
+    "gravity_mps2": 9.81,
+    "per_hit_scores": {
+      "fixed": 30,
+      "random_fixed": 40,
+      "small": 50,
+      "big": 60
+    },
+    "stages": [
+      {
+        "stage": 1,
+        "mode": "fixed",
+        "name": "固定靶",
+        "desc": "不旋转；待激活靶持续显示，命中后随机换下一个（不超时换靶）"
+      },
+      {
+        "stage": 2,
+        "mode": "random_fixed",
+        "name": "随机固定靶",
+        "desc": "不旋转；3 s 未命中自动切换待激活靶"
+      },
+      {
+        "stage": 3,
+        "mode": "small",
+        "name": "小能量机关",
+        "desc": "匀速旋转 ω = π/3 rad/s ≈ 60°/s；3 s 未命中切换"
+      },
+      {
+        "stage": 4,
+        "mode": "big",
+        "name": "大能量机关",
+        "desc": "周期变速 spd(t)=a·sin(ωt)+2.090−a（a∈[0.780,1.045]，ω∈[1.884,2.000]）；3 s 未命中切换"
+      }
+    ]
+  },
+  "assessment": {
+    "score": 40,
+    "score_max": 40,
+    "rule": "每阶段 5 个不同靶各有效命中一次即完成，10 分/阶段"
+  },
+  "official_auto": {
+    "score": 900,
+    "score_max": 900
+  },
+  "totals": {
+    "stages_completed": 4,
+    "stages_total": 4,
+    "shots_fired": 20,
+    "shots_hit": 20,
+    "invalid_hits": 0,
+    "misses": 0,
+    "accuracy": 1.0,
+    "sim_time_s": 10.73,
+    "video_frames": 644,
+    "video_fps": 60.0,
+    "render_wall_time_s": 77.2,
+    "all_done": true
+  },
+  "hit_residual_m": {
+    "mean": 0.0198,
+    "max": 0.0532,
+    "note": "弹丸过靶面时距靶心径向距离，命中门限 0.1175 m"
+  },
+  "stage_records": [
+    {
+      "stage": 1,
+      "mode": "fixed",
+      "name": "固定靶",
+      "desc": "不旋转；待激活靶持续显示，命中后随机换下一个（不超时换靶）",
+      "hits": 5,
+      "hits_required": 5,
+      "shots_fired": 5,
+      "misses": 0,
+      "duration_s": 2.367,
+      "official_score": 150,
+      "assessment_score": 10,
+      "completed": true
+    },
+    {
+      "stage": 2,
+      "mode": "random_fixed",
+      "name": "随机固定靶",
+      "desc": "不旋转；3 s 未命中自动切换待激活靶",
+      "hits": 5,
+      "hits_required": 5,
+      "shots_fired": 5,
+      "misses": 0,
+      "duration_s": 2.25,
+      "official_score": 200,
+      "assessment_score": 10,
+      "completed": true
+    },
+    {
+      "stage": 3,
+      "mode": "small",
+      "name": "小能量机关",
+      "desc": "匀速旋转 ω = π/3 rad/s ≈ 60°/s；3 s 未命中切换",
+      "hits": 5,
+      "hits_required": 5,
+      "shots_fired": 5,
+      "misses": 0,
+      "duration_s": 2.367,
+      "official_score": 250,
+      "assessment_score": 10,
+      "completed": true
+    },
+    {
+      "stage": 4,
+      "mode": "big",
+      "name": "大能量机关",
+      "desc": "周期变速 spd(t)=a·sin(ωt)+2.090−a（a∈[0.780,1.045]，ω∈[1.884,2.000]）；3 s 未命中切换",
+      "hits": 5,
+      "hits_required": 5,
+      "shots_fired": 5,
+      "misses": 0,
+      "duration_s": 2.233,
+      "official_score": 300,
+      "assessment_score": 10,
+      "completed": true
+    }
+  ],
+  "events": [
+    {
+      "t": 0.4333333333333333,
+      "target": 2,
+      "valid": true,
+      "score": 30,
+      "stage_completed": false,
+      "mode": "fixed",
+      "residual_m": 0.0275
+    },
+    {
+      "t": 0.8666666666666677,
+      "target": 1,
+      "valid": true,
+      "score": 30,
+      "stage_completed": false,
+      "mode": "fixed",
+      "residual_m": 0.0087
+    },
+    {
+      "t": 1.4,
+      "target": 3,
+      "valid": true,
+      "score": 30,
+      "stage_completed": false,
+      "mode": "fixed",
+      "residual_m": 0.0238
+    },
+    {
+      "t": 1.8833333333333315,
+      "target": 0,
+      "valid": true,
+      "score": 30,
+      "stage_completed": false,
+      "mode": "fixed",
+      "residual_m": 0.0123
+    },
+    {
+      "t": 2.366666666666663,
+      "target": 4,
+      "valid": true,
+      "score": 30,
+      "stage_completed": true,
+      "mode": "fixed",
+      "residual_m": 0.0238
+    },
+    {
+      "t": 2.716666666666662,
+      "target": 4,
+      "valid": true,
+      "score": 40,
+      "stage_completed": false,
+      "mode": "random_fixed",
+      "residual_m": 0.0257
+    },
+    {
+      "t": 3.1499999999999937,
+      "target": 0,
+      "valid": true,
+      "score": 40,
+      "stage_completed": false,
+      "mode": "random_fixed",
+      "residual_m": 0.0054
+    },
+    {
+      "t": 3.649999999999992,
+      "target": 2,
+      "valid": true,
+      "score": 40,
+      "stage_completed": false,
+      "mode": "random_fixed",
+      "residual_m": 0.0185
+    },
+    {
+      "t": 4.083333333333324,
+      "target": 1,
+      "valid": true,
+      "score": 40,
+      "stage_completed": false,
+      "mode": "random_fixed",
+      "residual_m": 0.0085
+    },
+    {
+      "t": 4.616666666666656,
+      "target": 3,
+      "valid": true,
+      "score": 40,
+      "stage_completed": true,
+      "mode": "random_fixed",
+      "residual_m": 0.0234
+    },
+    {
+      "t": 5.083333333333321,
+      "target": 0,
+      "valid": true,
+      "score": 50,
+      "stage_completed": false,
+      "mode": "small",
+      "residual_m": 0.0532
+    },
+    {
+      "t": 5.549999999999986,
+      "target": 1,
+      "valid": true,
+      "score": 50,
+      "stage_completed": false,
+      "mode": "small",
+      "residual_m": 0.0058
+    },
+    {
+      "t": 6.049999999999984,
+      "target": 3,
+      "valid": true,
+      "score": 50,
+      "stage_completed": false,
+      "mode": "small",
+      "residual_m": 0.0207
+    },
+    {
+      "t": 6.499999999999982,
+      "target": 4,
+      "valid": true,
+      "score": 50,
+      "stage_completed": false,
+      "mode": "small",
+      "residual_m": 0.0263
+    },
+    {
+      "t": 6.983333333333314,
+      "target": 2,
+      "valid": true,
+      "score": 50,
+      "stage_completed": true,
+      "mode": "small",
+      "residual_m": 0.0136
+    },
+    {
+      "t": 7.4666666666666455,
+      "target": 0,
+      "valid": true,
+      "score": 60,
+      "stage_completed": false,
+      "mode": "big",
+      "residual_m": 0.0284
+    },
+    {
+      "t": 7.899999999999977,
+      "target": 1,
+      "valid": true,
+      "score": 60,
+      "stage_completed": false,
+      "mode": "big",
+      "residual_m": 0.0178
+    },
+    {
+      "t": 8.31666666666666,
+      "target": 2,
+      "valid": true,
+      "score": 60,
+      "stage_completed": false,
+      "mode": "big",
+      "residual_m": 0.0225
+    },
+    {
+      "t": 8.766666666666682,
+      "target": 3,
+      "valid": true,
+      "score": 60,
+      "stage_completed": false,
+      "mode": "big",
+      "residual_m": 0.0188
+    },
+    {
+      "t": 9.216666666666704,
+      "target": 4,
+      "valid": true,
+      "score": 60,
+      "stage_completed": true,
+      "mode": "big",
+      "residual_m": 0.0115
+    }
+  ],
+  "video": "C:\\Users\\liangjiayu2008\\Documents\\ChatGPT\\机甲杯\\work\\extracted\\robomini_alg_v2_官方仿真对齐版\\demo\\算法演示视频.mp4"
+}

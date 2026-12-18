@@ -1,0 +1,160 @@
+{
+  "team": "blue",
+  "source": "官方几何离线渲染场景（非 Gazebo）",
+  "scene": {
+    "source": "official_geometry_offline_scene",
+    "gimbal": {
+      "yaw_rad": 0.0,
+      "pitch_rad": 0.21807
+    },
+    "hub_angle_rad": 0.32,
+    "pending_idx": 1,
+    "activated_idx": [
+      0,
+      3
+    ],
+    "inactive_idx": [
+      2,
+      4
+    ],
+    "camera": {
+      "width": 1280,
+      "height": 720,
+      "fx": 1108.513,
+      "fy": 1108.513,
+      "cx": 640.0,
+      "cy": 360.0
+    }
+  },
+  "summary": {
+    "n_detected": 3,
+    "n_standby": 1,
+    "n_activated": 2
+  },
+  "detections": [
+    {
+      "state": "standby",
+      "state_cn": "待激活",
+      "center": [
+        717.79,
+        589.23
+      ],
+      "confidence": 0.9846,
+      "geometry_score": 0.9962,
+      "bar_quality": 0.9687,
+      "n_bars": 4,
+      "bbox": [
+        677.17,
+        548.03,
+        80.86,
+        82.72
+      ],
+      "bars": [
+        {
+          "cx": 706.84,
+          "cy": 562.86,
+          "long": 26.37,
+          "short": 13.93,
+          "angle_deg": 68.2,
+          "confidence": 0.9788
+        },
+        {
+          "cx": 743.4,
+          "cy": 578.74,
+          "long": 25.81,
+          "short": 14.3,
+          "angle_deg": 158.2,
+          "confidence": 0.9706
+        },
+        {
+          "cx": 728.86,
+          "cy": 615.66,
+          "long": 26.74,
+          "short": 14.48,
+          "angle_deg": 68.2,
+          "confidence": 0.9666
+        },
+        {
+          "cx": 692.07,
+          "cy": 599.67,
+          "long": 26.37,
+          "short": 14.3,
+          "angle_deg": 158.2,
+          "confidence": 0.9587
+        }
+      ]
+    },
+    {
+      "state": "activated",
+      "state_cn": "已激活",
+      "center": [
+        484.78,
+        530.72
+      ],
+      "confidence": 0.939,
+      "geometry_score": 0.9985,
+      "bar_quality": 0.9768,
+      "n_bars": 2,
+      "bbox": [
+        454.07,
+        495.34,
+        61.79,
+        71.24
+      ],
+      "bars": [
+        {
+          "cx": 467.54,
+          "cy": 509.55,
+          "long": 25.35,
+          "short": 13.96,
+          "angle_deg": 50.19,
+          "confidence": 0.9858
+        },
+        {
+          "cx": 502.01,
+          "cy": 551.89,
+          "long": 25.77,
+          "short": 14.84,
+          "angle_deg": 51.34,
+          "confidence": 0.9677
+        }
+      ]
+    },
+    {
+      "state": "activated",
+      "state_cn": "已激活",
+      "center": [
+        686.03,
+        219.48
+      ],
+      "confidence": 0.9331,
+      "geometry_score": 1.0,
+      "bar_quality": 0.9624,
+      "n_bars": 2,
+      "bbox": [
+        647.45,
+        204.71,
+        77.24,
+        29.61
+      ],
+      "bars": [
+        {
+          "cx": 660.88,
+          "cy": 213.53,
+          "long": 24.73,
+          "short": 12.58,
+          "angle_deg": 12.53,
+          "confidence": 0.9642
+        },
+        {
+          "cx": 711.18,
+          "cy": 225.43,
+          "long": 24.84,
+          "short": 12.69,
+          "angle_deg": 12.53,
+          "confidence": 0.9606
+        }
+      ]
+    }
+  ]
+}

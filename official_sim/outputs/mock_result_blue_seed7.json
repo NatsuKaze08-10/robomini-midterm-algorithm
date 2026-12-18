@@ -1,0 +1,227 @@
+{
+  "team": "blue",
+  "seed": 7,
+  "control_mode": "auto",
+  "per_hit_scores": {
+    "fixed": 30,
+    "random_fixed": 40,
+    "small": 50,
+    "big": 60
+  },
+  "all_done": true,
+  "sim_time_s": 9.4,
+  "wall_time_s": 43.1,
+  "frames": 564,
+  "stages_completed": 4,
+  "stage_records": [
+    {
+      "stage": 0,
+      "mode": "fixed",
+      "name": "固定靶",
+      "hits": 5,
+      "shots": 5,
+      "misses": 0,
+      "score": 150,
+      "start_t": 0.0,
+      "end_t": 2.4333,
+      "duration_s": 2.4333
+    },
+    {
+      "stage": 1,
+      "mode": "random_fixed",
+      "name": "随机固定靶",
+      "hits": 5,
+      "shots": 5,
+      "misses": 0,
+      "score": 200,
+      "start_t": 2.4333,
+      "end_t": 4.6667,
+      "duration_s": 2.2333
+    },
+    {
+      "stage": 2,
+      "mode": "small",
+      "name": "小能量机关",
+      "hits": 5,
+      "shots": 5,
+      "misses": 0,
+      "score": 250,
+      "start_t": 4.6667,
+      "end_t": 7.1167,
+      "duration_s": 2.45
+    },
+    {
+      "stage": 3,
+      "mode": "big",
+      "name": "大能量机关",
+      "hits": 5,
+      "shots": 5,
+      "misses": 0,
+      "score": 300,
+      "start_t": 7.1167,
+      "end_t": 9.3833,
+      "duration_s": 2.2667
+    }
+  ],
+  "score": 900,
+  "score_max_expected": 900,
+  "hits_total": 20,
+  "invalid_hits": 0,
+  "shots_fired": 20,
+  "misses_total": 0,
+  "hit_residual_m": {
+    "mean": 0.0164,
+    "max": 0.0279
+  },
+  "fire_events": 20,
+  "events_tail": [
+    {
+      "kind": "verify_end",
+      "reason": "hit"
+    },
+    {
+      "kind": "hit",
+      "valid": true,
+      "target": 4,
+      "score": 50
+    },
+    {
+      "kind": "fire",
+      "t": 6.9667,
+      "t_image": 6.9667,
+      "shots": 15,
+      "yaw": 0.10104,
+      "pitch": 0.13286,
+      "omega": -1.0511,
+      "omega_accel": 0.0,
+      "motion_model": "linear",
+      "t_hit": 0.1551
+    },
+    {
+      "kind": "verify_end",
+      "reason": "hit"
+    },
+    {
+      "kind": "hit",
+      "valid": true,
+      "target": 2,
+      "score": 50
+    },
+    {
+      "kind": "fire",
+      "t": 7.45,
+      "t_image": 7.45,
+      "shots": 16,
+      "yaw": -0.12687,
+      "pitch": 0.39302,
+      "omega": -1.7506,
+      "omega_accel": -1.5994,
+      "motion_model": "quadratic",
+      "t_hit": 0.1677
+    },
+    {
+      "kind": "verify_end",
+      "reason": "hit"
+    },
+    {
+      "kind": "hit",
+      "valid": true,
+      "target": 0,
+      "score": 60
+    },
+    {
+      "kind": "fire",
+      "t": 7.8667,
+      "t_image": 7.8667,
+      "shots": 17,
+      "yaw": -0.06811,
+      "pitch": 0.42974,
+      "omega": -2.0824,
+      "omega_accel": -0.2041,
+      "motion_model": "sine",
+      "t_hit": 0.1695
+    },
+    {
+      "kind": "verify_end",
+      "reason": "hit"
+    },
+    {
+      "kind": "hit",
+      "valid": true,
+      "target": 1,
+      "score": 60
+    },
+    {
+      "kind": "fire",
+      "t": 8.3167,
+      "t_image": 8.3167,
+      "shots": 18,
+      "yaw": 0.0041,
+      "pitch": 0.4421,
+      "omega": -1.8279,
+      "omega_accel": 1.2392,
+      "motion_model": "sine",
+      "t_hit": 0.1702
+    },
+    {
+      "kind": "verify_end",
+      "reason": "hit"
+    },
+    {
+      "kind": "hit",
+      "valid": true,
+      "target": 2,
+      "score": 60
+    },
+    {
+      "kind": "fire",
+      "t": 8.7833,
+      "t_image": 8.7833,
+      "shots": 19,
+      "yaw": 0.11388,
+      "pitch": 0.40418,
+      "omega": -1.178,
+      "omega_accel": 1.6021,
+      "motion_model": "sine",
+      "t_hit": 0.1683
+    },
+    {
+      "kind": "verify_end",
+      "reason": "hit"
+    },
+    {
+      "kind": "hit",
+      "valid": true,
+      "target": 3,
+      "score": 60
+    },
+    {
+      "kind": "fire",
+      "t": 9.2333,
+      "t_image": 9.2333,
+      "shots": 20,
+      "yaw": 0.17619,
+      "pitch": 0.25703,
+      "omega": -0.5434,
+      "omega_accel": 0.9966,
+      "motion_model": "sine",
+      "t_hit": 0.161
+    },
+    {
+      "kind": "verify_end",
+      "reason": "hit"
+    },
+    {
+      "kind": "hit",
+      "valid": true,
+      "target": 4,
+      "score": 60
+    }
+  ],
+  "snapshots": {
+    "0": "official_sim/outputs\\mock_stage1.jpg",
+    "1": "official_sim/outputs\\mock_stage2.jpg",
+    "2": "official_sim/outputs\\mock_stage3.jpg",
+    "3": "official_sim/outputs\\mock_stage4.jpg"
+  }
+}

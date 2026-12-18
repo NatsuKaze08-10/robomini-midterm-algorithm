@@ -1,0 +1,201 @@
+{
+  "blue": {
+    "camera": {
+      "width": 1280,
+      "height": 720,
+      "fx": 1108.513,
+      "fy": 1108.513,
+      "cx": 640.0,
+      "cy": 360.0
+    },
+    "geometry": {
+      "team": "blue",
+      "base_yaw_rad": 0.0,
+      "axis": [
+        0.0,
+        -0.116,
+        0.928
+      ],
+      "target_radius_m": 0.35,
+      "launcher_xy": [
+        0.0,
+        -2.07
+      ],
+      "pitch_axis_z_m": 0.495,
+      "plate_size_m": 0.195,
+      "bar_ring_radius_m": 0.0475,
+      "bar_long_m": 0.041,
+      "bar_width_m": 0.02,
+      "bar_thickness_m": 0.01,
+      "bar_plane_offset_m": 0.007,
+      "cam_forward_m": 0.036,
+      "cam_up_m": 0.075,
+      "muzzle_forward_m": 0.095,
+      "muzzle_tip_offset_m": 0.025,
+      "ball_speed_mps": 12.0,
+      "gravity_mps2": 9.81,
+      "hit_radius_m": 0.1175,
+      "plate_thickness_m": 0.022,
+      "yaw_limit_rad": 1.5707963267948966,
+      "pitch_min_rad": -0.17453292519943295,
+      "pitch_max_rad": 0.7853981633974483
+    },
+    "detector": {
+      "team": "blue",
+      "blue_hue_range": [
+        98,
+        132
+      ],
+      "red_hue_ranges": [
+        [
+          0,
+          9
+        ],
+        [
+          170,
+          180
+        ]
+      ],
+      "hsv_s_min": 110,
+      "hsv_v_min": 90,
+      "min_area_px": 26.0,
+      "max_area_px": 6000.0,
+      "min_long_px": 9.0,
+      "min_short_px": 3.5,
+      "aspect_min": 1.25,
+      "aspect_max": 4.6,
+      "min_fill": 0.52,
+      "min_solidity": 0.78,
+      "cluster_dist_factor": 3.6,
+      "cluster_max_px": 160.0,
+      "morph_kernel": 3,
+      "min_confidence": 0.42,
+      "max_candidates": 6
+    },
+    "control": {
+      "lock_frames": 2,
+      "lock_gate_px": 45.0,
+      "lock_gate_world_m": 0.07,
+      "max_reproj_px": 2.5,
+      "lost_timeout_s": 0.3,
+      "omega_window_s": 0.26,
+      "omega_min_samples": 3,
+      "omega_min_span_s": 0.085,
+      "omega_ema_alpha": 0.55,
+      "omega_zero_deadband": 0.055,
+      "history_jump_rad": 0.14,
+      "history_gap_s": 0.3,
+      "lead_iters": 4,
+      "ff_smooth_alpha": 0.5,
+      "max_ff_yaw": 2.6,
+      "max_ff_pitch": 2.0,
+      "aim_tol_rad": 0.0065,
+      "settle_frames": 2,
+      "verify_timeout_s": 0.42,
+      "cooldown_s": 0.32,
+      "max_shots": 0,
+      "initial_hold": true
+    },
+    "debug_dir": ""
+  },
+  "red": {
+    "camera": {
+      "width": 1280,
+      "height": 720,
+      "fx": 1108.513,
+      "fy": 1108.513,
+      "cx": 640.0,
+      "cy": 360.0
+    },
+    "geometry": {
+      "team": "red",
+      "base_yaw_rad": 3.141592653589793,
+      "axis": [
+        0.0,
+        0.116,
+        0.928
+      ],
+      "target_radius_m": 0.35,
+      "launcher_xy": [
+        0.0,
+        2.07
+      ],
+      "pitch_axis_z_m": 0.495,
+      "plate_size_m": 0.195,
+      "bar_ring_radius_m": 0.0475,
+      "bar_long_m": 0.041,
+      "bar_width_m": 0.02,
+      "bar_thickness_m": 0.01,
+      "bar_plane_offset_m": 0.007,
+      "cam_forward_m": 0.036,
+      "cam_up_m": 0.075,
+      "muzzle_forward_m": 0.095,
+      "muzzle_tip_offset_m": 0.025,
+      "ball_speed_mps": 12.0,
+      "gravity_mps2": 9.81,
+      "hit_radius_m": 0.1175,
+      "plate_thickness_m": 0.022,
+      "yaw_limit_rad": 1.5707963267948966,
+      "pitch_min_rad": -0.17453292519943295,
+      "pitch_max_rad": 0.7853981633974483
+    },
+    "detector": {
+      "team": "red",
+      "blue_hue_range": [
+        98,
+        132
+      ],
+      "red_hue_ranges": [
+        [
+          0,
+          9
+        ],
+        [
+          170,
+          180
+        ]
+      ],
+      "hsv_s_min": 110,
+      "hsv_v_min": 90,
+      "min_area_px": 26.0,
+      "max_area_px": 6000.0,
+      "min_long_px": 9.0,
+      "min_short_px": 3.5,
+      "aspect_min": 1.25,
+      "aspect_max": 4.6,
+      "min_fill": 0.52,
+      "min_solidity": 0.78,
+      "cluster_dist_factor": 3.6,
+      "cluster_max_px": 160.0,
+      "morph_kernel": 3,
+      "min_confidence": 0.42,
+      "max_candidates": 6
+    },
+    "control": {
+      "lock_frames": 2,
+      "lock_gate_px": 45.0,
+      "lock_gate_world_m": 0.07,
+      "max_reproj_px": 2.5,
+      "lost_timeout_s": 0.3,
+      "omega_window_s": 0.26,
+      "omega_min_samples": 3,
+      "omega_min_span_s": 0.085,
+      "omega_ema_alpha": 0.55,
+      "omega_zero_deadband": 0.055,
+      "history_jump_rad": 0.14,
+      "history_gap_s": 0.3,
+      "lead_iters": 4,
+      "ff_smooth_alpha": 0.5,
+      "max_ff_yaw": 2.6,
+      "max_ff_pitch": 2.0,
+      "aim_tol_rad": 0.0065,
+      "settle_frames": 2,
+      "verify_timeout_s": 0.42,
+      "cooldown_s": 0.32,
+      "max_shots": 0,
+      "initial_hold": true
+    },
+    "debug_dir": ""
+  },
+  "_note": "官方 robomini_sim 适配包默认参数快照（唯一权威配置见 official_sim/ros2_ws/src/robomini_aim/robomini_aim/config.py；本文件仅供查阅/对比，不参与运行）"
+}

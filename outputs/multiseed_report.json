@@ -1,0 +1,84 @@
+{
+  "note": "official-protocol mock (NOT Gazebo), scale=0.5 (debug resolution), auto mode",
+  "is_real_gazebo": false,
+  "runs": [
+    {
+      "team": "blue",
+      "seed": 1,
+      "all_done": true,
+      "score": 900,
+      "score_max": 900,
+      "hits": 20,
+      "shots": 20,
+      "invalid_hits": 0,
+      "misses": 0,
+      "sim_time_s": 9.55,
+      "hit_residual_max_mm": 25.9
+    },
+    {
+      "team": "blue",
+      "seed": 2,
+      "all_done": true,
+      "score": 900,
+      "score_max": 900,
+      "hits": 20,
+      "shots": 20,
+      "invalid_hits": 0,
+      "misses": 0,
+      "sim_time_s": 9.95,
+      "hit_residual_max_mm": 32.2
+    },
+    {
+      "team": "blue",
+      "seed": 3,
+      "all_done": true,
+      "score": 900,
+      "score_max": 900,
+      "hits": 20,
+      "shots": 20,
+      "invalid_hits": 0,
+      "misses": 0,
+      "sim_time_s": 9.917,
+      "hit_residual_max_mm": 33.9
+    },
+    {
+      "team": "blue",
+      "seed": 4,
+      "all_done": true,
+      "score": 900,
+      "score_max": 900,
+      "hits": 20,
+      "shots": 20,
+      "invalid_hits": 0,
+      "misses": 0,
+      "sim_time_s": 9.833,
+      "hit_residual_max_mm": 26.6
+    },
+    {
+      "team": "blue",
+      "seed": 5,
+      "all_done": true,
+      "score": 900,
+      "score_max": 900,
+      "hits": 20,
+      "shots": 20,
+      "invalid_hits": 0,
+      "misses": 0,
+      "sim_time_s": 9.7,
+      "hit_residual_max_mm": 27.4
+    },
+    {
+      "team": "red",
+      "seed": 7,
+      "all_done": true,
+      "score": 900,
+      "score_max": 900,
+      "hits": 20,
+      "shots": 20,
+      "invalid_hits": 0,
+      "misses": 0,
+      "sim_time_s": 9.483,
+      "hit_residual_max_mm": 36.1
+    }
+  ]
+}

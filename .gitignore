@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+outputs/_debug*
+outputs/_run_sim.log
+outputs/_bench.txt
+outputs/_test_result.json
+*.tmp
+official_sim/outputs/_*
+official_sim/outputs/_run*.log
+official_sim/outputs/_debug*
+*.miora

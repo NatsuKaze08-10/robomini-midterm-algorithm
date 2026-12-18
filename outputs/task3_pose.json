@@ -1,0 +1,81 @@
+{
+  "team": "blue",
+  "scene": {
+    "yaw_deg": -22.47,
+    "pitch_deg": 11.0096,
+    "hub_angle_rad": 0.42,
+    "pending_idx": 2,
+    "activated_idx": [
+      0,
+      3
+    ]
+  },
+  "detection": {
+    "center_px": [
+      399.97,
+      376.77
+    ],
+    "confidence": 0.9753,
+    "n_bars": 4
+  },
+  "pose": {
+    "center_cam_m": [
+      -0.42189,
+      0.0294,
+      1.94934
+    ],
+    "center_world_m": [
+      0.35164,
+      -0.10896,
+      0.91891
+    ],
+    "theta_rad": -0.02586,
+    "radius_m": 0.35176,
+    "reproj_px": 0.2818,
+    "R_cam": [
+      [
+        0.68362,
+        0.63301,
+        -0.36325
+      ],
+      [
+        -0.62062,
+        0.76611,
+        0.16706
+      ],
+      [
+        0.38404,
+        0.11124,
+        0.91659
+      ]
+    ],
+    "rvec": [
+      -0.03129,
+      -0.4189,
+      -0.70273
+    ]
+  },
+  "ground_truth_center_world_m": [
+    0.34987,
+    -0.116,
+    0.91842
+  ],
+  "aim": {
+    "current_yaw_deg": -22.47,
+    "current_pitch_deg": 11.0096,
+    "desired_yaw_deg": -10.163,
+    "desired_pitch_deg": 15.5171,
+    "delta_yaw_deg": 12.3069,
+    "delta_pitch_deg": 4.5075,
+    "true_desired_yaw_deg": -10.1484,
+    "true_desired_pitch_deg": 15.5318,
+    "ball_speed_mps": 12.0
+  },
+  "error": {
+    "position_err_mm": 7.279,
+    "aim_yaw_err_deg": 0.0146,
+    "aim_pitch_err_deg": 0.0148,
+    "los_yaw_err_deg": 0.0146,
+    "los_pitch_err_deg": 0.0292
+  }
+}
