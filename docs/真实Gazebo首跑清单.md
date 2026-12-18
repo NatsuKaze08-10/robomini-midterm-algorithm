@@ -16,6 +16,9 @@
 bash <ALG>/official_sim/scripts/install_into_official.sh ~/robomini_sim --full-build
 # 已构建过官方仓库时，仅增量构建 robomini_aim：
 bash <ALG>/official_sim/scripts/install_into_official.sh ~/robomini_sim
+
+# 环境自检（静态检查：系统、ROS 2 Jazzy、Gazebo、官方包、依赖）
+bash <ALG>/official_sim/scripts/preflight_check.sh --sim-root ~/robomini_sim
 ```
 
 预期输出：`[完成] 构建成功`，且 `~/robomini_sim/ros2_ws/install` 中出现 `robomini_aim`。
@@ -28,6 +31,8 @@ source ~/robomini_sim/ros2_ws/install/setup.bash
 ros2 launch robomini_sim sim.launch.py side:=blue        # 另开终端
 ros2 topic hz /camera/image_raw                          # 应约 60 Hz
 ros2 topic echo /gimbal_to_vision --once                 # 应持续有云台反馈
+# 更完整的话题检查（在第三个终端）：
+bash <ALG>/official_sim/scripts/preflight_check.sh --sim-root ~/robomini_sim --topics
 ```
 
 确认官方示例能正常出图、有云台数据后，Ctrl+C 停止，再进行下一步。

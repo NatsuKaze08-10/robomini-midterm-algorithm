@@ -111,6 +111,7 @@ python scripts/make_doc_assets.py && python scripts/build_tech_doc.py && python 
 │   │   ├── scene_utils.py              # 官方几何静态场景辅助（任务 1~3 共用）
 │   │   ├── ui.py                       # 中文标注面板 / 检测框 / 坐标系绘制
 │   │   ├── install_into_official.sh    # Ubuntu：复制包到官方工作区并 colcon 构建
+│   │   ├── preflight_check.sh          # Ubuntu：真实 Gazebo 运行前环境自检
 │   │   └── run_real_gazebo.sh          # Ubuntu：一键启动真实 Gazebo 并留存证据
 │   ├── outputs/                        # 离线闭环结果 JSON 与四阶段截图
 │   └── demo/official_mock_demo.mp4     # 离线闭环全程录像
@@ -135,6 +136,7 @@ python scripts/make_doc_assets.py && python scripts/build_tech_doc.py && python 
 ```bash
 git clone https://github.com/tianze-dev/robomini_sim.git
 bash <本目录>/official_sim/scripts/install_into_official.sh robomini_sim   # 复制包并增量 colcon build
+bash <本目录>/official_sim/scripts/preflight_check.sh --sim-root robomini_sim   # 环境自检（仿真启动后可加 --topics）
 source /opt/ros/jazzy/setup.bash && source robomini_sim/ros2_ws/install/setup.bash
 
 # 一键：官方仿真 + 瞄准节点 + 无头相机查看/录像（gui:=true 开 Gazebo，viewer_headless:=false 开窗口）

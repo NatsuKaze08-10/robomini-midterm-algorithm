@@ -5,7 +5,7 @@
 
 - `ros2_ws/src/robomini_aim/`：可直接放入官方 `ros2_ws/src/` 构建的 ROS 2（ament_python）功能包，含 `aim_node` 与 `camera_viewer` 两个节点及 `launch/aim.launch.py`；
 - `scripts/offline_mock_sim.py`：不需要 ROS 2 / Gazebo 的**协议一致离线验证台**（纯 Python + OpenCV），按官方源码的几何、相机、云台伺服、弹道命中与规则状态机复现闭环；
-- `scripts/install_into_official.sh`、`scripts/run_real_gazebo.sh`：Ubuntu 构建安装与真实 Gazebo 一键运行/取证脚本；
+- `scripts/install_into_official.sh`、`scripts/preflight_check.sh`、`scripts/run_real_gazebo.sh`：Ubuntu 构建安装、环境自检与真实 Gazebo 一键运行/取证脚本；
 - `outputs/`：离线闭环运行结果 JSON 与 4 阶段运行截图；`demo/official_mock_demo.mp4`：离线闭环全程录像。
 
 > **验证口径声明：** 开发机为 Windows，没有 ROS 2 Jazzy / Gazebo Harmonic（WSL 不可用），因此**真实 Gazebo 内尚未实跑**。
@@ -23,6 +23,9 @@ git clone https://github.com/tianze-dev/robomini_sim.git
 # 2) 一键复制 robomini_aim 并增量构建（默认 colcon build --symlink-install --packages-select robomini_aim）
 bash official_sim/scripts/install_into_official.sh <robomini_sim 仓库根目录>
 # 需要同时重编 Gazebo 插件与官方包时：追加 --full-build（调用官方 scripts/build.sh）
+
+# 环境自检（静态检查；官方仿真启动后追加 --topics 可测相机 60 Hz 与云台数据）
+bash official_sim/scripts/preflight_check.sh --sim-root <robomini_sim 仓库根目录>
 
 # 3) 启动：一键拉起官方仿真 + 瞄准节点 + 无头相机查看/录像
 source /opt/ros/jazzy/setup.bash
@@ -158,7 +161,7 @@ python official_sim/scripts/offline_mock_sim.py --seed 7 --team blue --max-secon
 
 ## 5. 真实 Gazebo 首跑清单（Ubuntu 24.04）
 
-1. **构建**：`bash official_sim/scripts/install_into_official.sh <repo>`；先跑官方 `sim.launch.py` 确认仿真正常，`ros2 topic hz /camera/image_raw` 确认约 60 Hz。
+1. **构建与自检**：`bash official_sim/scripts/install_into_official.sh <repo>`，运行 `bash official_sim/scripts/preflight_check.sh --sim-root <repo>` 确认 ROS 2、Gazebo、包与依赖齐全；先跑官方 `sim.launch.py` 确认仿真正常，`ros2 topic hz /camera/image_raw` 确认约 60 Hz（或运行 `preflight_check.sh --sim-root <repo> --topics`）。
 2. **取证**：`bash official_sim/scripts/run_real_gazebo.sh --sim-root <repo> --side blue --gui --window --evidence --seconds 120`，自动生成 `snapshots/`、`debug/`、`viewer.mp4`、`run.log`。
 3. **核检测**：看 viewer 截图，确认 4 灯/2 灯识别正确、无背景误检；漏检先调 `d_s_min / d_v_min / d_min_confidence`，再调 `d_min_fill / d_min_solidity / d_aspect_min / d_aspect_max`；保持 `adaptive_fallback:=true`。
 4. **核时延与模型**：查看开火 JSON 的 `motion_model`（big 应为 `sine`）、`delay_to_fire`、`processing_ms`、`aim_err`；用实测延迟校准 `fire_latency_s`（默认 0.012 s）；必要时把 `aim_tol_rad` 微调到 0.008–0.010。
