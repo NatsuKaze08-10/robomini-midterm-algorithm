@@ -5,7 +5,7 @@
   "control_mode": "auto",
   "environment": "official_protocol_mock (official_sim/scripts/offline_mock_sim.py)",
   "is_real_gazebo": false,
-  "environment_note": "纯 Python/OpenCV 离线协议验证台；真实 Gazebo Harmonic 尚未实跑，结果不等同于官方仿真实测",
+  "environment_note": "纯 Python/OpenCV 离线协议验证台；仅用于离线回归，真实 Gazebo 结果见 outputs/real_gazebo_result.json 与 outputs/real_gazebo_20261218/。",
   "sim_setup": {
     "dt_s": 0.016667,
     "camera": {

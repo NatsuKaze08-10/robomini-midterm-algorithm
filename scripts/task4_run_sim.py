@@ -2,7 +2,7 @@
 
 运行环境：`official_sim/scripts/offline_mock_sim.py` 的 `MockRuneSim` —— 与官方
 tianze-dev/robomini_sim 的相机内参/外参、靶灯几何、云台伺服、弹道命中、规则与分值一致
-（纯 Python + OpenCV 软件在环，无需 ROS 2 / Gazebo；**真实 Gazebo 尚未实跑**）。控制端为官方适配包
+（纯 Python + OpenCV 软件在环，无需 ROS 2 / Gazebo；本脚本仅用于离线回归，真实 Gazebo 结果见 outputs/real_gazebo_result.*）。控制端为官方适配包
 `robomini_aim.controller.OfficialAimController`：只吃图像 + 云台反馈 + `/rune/hit` 回执，
 **不读取 /rune/state 等裁判真值**。
 
@@ -280,7 +280,7 @@ def main() -> None:
         "control_mode": "auto",
         "environment": "official_protocol_mock (official_sim/scripts/offline_mock_sim.py)",
         "is_real_gazebo": False,
-        "environment_note": "纯 Python/OpenCV 离线协议验证台；真实 Gazebo Harmonic 尚未实跑，结果不等同于官方仿真实测",
+        "environment_note": "纯 Python/OpenCV 离线协议验证台；仅用于离线回归，真实 Gazebo 结果见 outputs/real_gazebo_result.json 与 outputs/real_gazebo_20261218/。",
         "sim_setup": {
             "dt_s": round(dt, 6),
             "camera": {"width": cfg.camera.width, "height": cfg.camera.height,

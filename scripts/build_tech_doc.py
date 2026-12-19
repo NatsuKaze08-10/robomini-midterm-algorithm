@@ -305,7 +305,7 @@ bash official_sim/scripts/run_real_gazebo.sh --sim-root &lt;robomini_sim&gt; --s
 <h2>6.2 真实 Gazebo 最终结果</h2>
 <p>运行环境为 WSL2 Ubuntu 24.04.5 LTS、ROS 2 Jazzy、Gazebo Harmonic 8.15.0，CPU llvmpipe 渲染，RTF 约 0.17。最终录制使用蓝方、auto 模式、无限弹药，并通过 <code>run_real_gazebo.sh</code> 保存录像、截图、debug、trace 与运行日志。</p>
 {{REAL_TABLE}}
-<p>最终录制共发出 {{REAL_SHOTS}} 次开火指令，收到 {{REAL_HITS}} 次有效命中，{{REAL_INVALID}} 次无效命中。第 17 发未收到命中回执，VERIFY 观察满 0.42 s 后自动重锁并继续，最终以 {{REAL_HITS}} 次有效命中完成四阶段。录像 {{REAL_VIDEO_FRAMES}} 帧，1280×720，{{REAL_VIDEO_FPS}} fps 回放，约 {{REAL_VIDEO_SEC}} s。追踪文件 {{REAL_TRACE_FRAMES}} 帧，最大仿真时间 {{REAL_MAX_T}} s，丢弃 {{REAL_STALE}} 帧过期图像。开火瞄准误差 {{REAL_AIM_ERR_MIN}}° 至 {{REAL_AIM_ERR_MAX}}°，PnP 重投影均值 {{REAL_REPROJ_MEAN}} px、最大 {{REAL_REPROJ_MAX}} px。</p>
+<p>最终录制共发出 {{REAL_SHOTS}} 次开火指令，收到 {{REAL_HITS}} 次有效命中，{{REAL_INVALID}} 次无效命中。第 17 发未收到命中回执，VERIFY 观察满 0.42 s 后自动重锁并继续，最终以 {{REAL_HITS}} 次有效命中完成四阶段。录像 {{REAL_VIDEO_FRAMES}} 帧，1280×720，{{REAL_VIDEO_FPS}} fps 回放，约 {{REAL_VIDEO_SEC}} s。追踪文件 {{REAL_TRACE_FRAMES}} 帧，最大仿真时间 {{REAL_MAX_T}} s，累计丢弃 {{REAL_STALE}} 帧过期图像（3 次告警）。开火瞄准误差 {{REAL_AIM_ERR_MIN}}° 至 {{REAL_AIM_ERR_MAX}}°，PnP 重投影均值 {{REAL_REPROJ_MEAN}} px、最大 {{REAL_REPROJ_MAX}} px。</p>
 <figure>
   <img src="__IMG_REAL_BIG__" alt="真实 Gazebo 大机关阶段实时画面">
   <figcaption>图 6-1 真实 Gazebo 大机关阶段实时画面。中文 HUD 显示待激活靶、世界坐标、ω = −2.025 rad/s、T_hit 与枪管目标角，画面为 Gazebo 实际渲染</figcaption>
@@ -351,7 +351,7 @@ bash official_sim/scripts/run_real_gazebo.sh --sim-root &lt;robomini_sim&gt; --s
   <tr><th style="width:32%">指标</th><th>结果</th></tr>
   <tr><td>四阶段成绩</td><td>900/900，阶段累计 150 → 350 → 600 → 900</td></tr>
   <tr><td>开火与命中</td><td>{{REAL_SHOTS}} 次开火，{{REAL_HITS}} 次有效命中，{{REAL_INVALID}} 次无效命中，{{REAL_TIMEOUTS}} 次超时重试</td></tr>
-  <tr><td>运动与稳定</td><td>758 帧 trace，最大仿真时间 15.334 s，过期帧丢弃 3 帧，开火误差 {{REAL_AIM_ERR_MIN}}°–{{REAL_AIM_ERR_MAX}}°</td></tr>
+  <tr><td>运动与稳定</td><td>{{REAL_TRACE_FRAMES}} 帧 trace，最大仿真时间 {{REAL_MAX_T}} s，累计丢弃过期帧 {{REAL_STALE}} 帧（3 次告警），开火误差 {{REAL_AIM_ERR_MIN}}°–{{REAL_AIM_ERR_MAX}}°</td></tr>
   <tr><td>位姿精度</td><td>PnP 重投影均值 {{REAL_REPROJ_MEAN}} px，最大 {{REAL_REPROJ_MAX}} px</td></tr>
   <tr><td>独立诊断残差</td><td>20 发 XZ 残差均值 {{REAL_RES_MEAN}} mm，最大 {{REAL_RES_MAX}} mm，命中半径 117.5 mm</td></tr>
   <tr><td>合规检查</td><td>算法节点不订阅 <code>/rune/state</code>，不读取裁判真值，仅用图像、云台反馈与命中回执</td></tr>
@@ -402,7 +402,7 @@ python scripts/build_docx.py</pre>
 </ul>
 
 <h2>8.4 Git 版本管理</h2>
-<p>代码已用 Git 管理，当前分支为 <code>main</code>，完整历史共 8 个提交，已推送至公开 GitHub 仓库：<a href="https://github.com/NatsuKaze08-10/robomini-midterm-algorithm">NatsuKaze08-10/robomini-midterm-algorithm</a>。行尾统一为 LF，Ubuntu 脚本保留可执行位。</p>
+<p>代码已用 Git 管理，当前分支为 <code>main</code>，完整历史共 9 个提交，已推送至公开 GitHub 仓库：<a href="https://github.com/NatsuKaze08-10/robomini-midterm-algorithm">NatsuKaze08-10/robomini-midterm-algorithm</a>。行尾统一为 LF，Ubuntu 脚本保留可执行位。</p>
 <pre>git clone https://github.com/NatsuKaze08-10/robomini-midterm-algorithm.git</pre>
 <p class="note">（全文完）</p>
 </section>

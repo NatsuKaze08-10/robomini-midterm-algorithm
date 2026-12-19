@@ -109,7 +109,7 @@
       "mean": 0.039,
       "max": 0.31
     },
-    "stale_frame_drops": 3,
+    "stale_frame_drops": 5,
     "invalid_hit_logged": 0
   },
   "hit_residual_diagnostic": {

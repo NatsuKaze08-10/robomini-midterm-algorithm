@@ -302,4 +302,4 @@ bash official_sim/scripts/run_real_gazebo.sh \
 - 真实 Gazebo 四阶段 900/900 已完成并归档。
 - 离线自测 37/37 通过。
 - 技术文档、README、评审说明与实跑清单已同步到最终结果。
-- Git 远端仓库已建立并推送：<https://github.com/NatsuKaze08-10/robomini-midterm-algorithm>（`main` 分支，8 个提交）。
+- Git 远端仓库已建立并推送：<https://github.com/NatsuKaze08-10/robomini-midterm-algorithm>（`main` 分支，9 个提交）。
