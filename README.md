@@ -136,14 +136,17 @@ robomini_alg_v3_真实Gazebo验证版/
 
 ## 6. 版本管理与交接
 
-工程根目录已有本地 Git 仓库，分支为 `main`，代码与证据已整理。远端仓库由电控同学统一创建后，执行以下命令。
+工程根目录已有完整 Git 仓库，默认分支为 `main`，已推送到公开 GitHub 仓库：
+
+<https://github.com/NatsuKaze08-10/robomini-midterm-algorithm>
+
+- 当前 `main` 分支与 `origin/main` 同步，历史共 8 个提交
+- 代码、文档、离线测试与真实 Gazebo 证据均已纳入版本管理
+- 行尾统一为 LF，Ubuntu 脚本保留可执行位
 
 ```bash
-git remote add origin <仓库地址>
-git push -u origin main
+git clone https://github.com/NatsuKaze08-10/robomini-midterm-algorithm.git
 ```
-
-本工程不含编造的远端地址。行尾统一为 LF，Ubuntu 脚本保留可执行位。
 
 ## 7. 已知限制
 
@@ -151,4 +154,3 @@ git push -u origin main
 - 最终录制中有 1 发超时重试，发生在 big 阶段。节点按设计自动重锁并继续，未产生无效命中。
 - 大机关在线选模仍未稳定选择 `sine`。当前通过线性/二次局部模型、时延补偿和 0.80° 开火门限完成 900/900，后续可继续优化。
 - 检测阈值与运动模型门限基于官方渲染和本轮真实 Gazebo 数据整定。若更换显卡、曝光或渲染后端，可先看 `snapshots/` 与 `fire_*.json` 再微调参数。
-- Git 远端尚未建立，提交仓库地址前需要先完成推送。

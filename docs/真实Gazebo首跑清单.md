@@ -117,7 +117,7 @@ WSL CPU 渲染 RTF 约 0.17，900 s 超时值用于保证四阶段有足够时�
 - [x] 中文 HUD 显示待激活、已激活、世界坐标、目标角、ω、模型与重投影。
 - [x] 算法节点不订阅 `/rune/state`，不读取裁判真值。
 - [x] 离线自测 37/37 通过，MockRuneSim 结果与真实 Gazebo 口径分开。
-- [ ] Git 远端仓库已创建并写入提交说明。此项由电控同学完成。
+- [x] Git 远端仓库已创建并推送：<https://github.com/NatsuKaze08-10/robomini-midterm-algorithm>。
 
 ## 6. 调参顺序
 
@@ -154,4 +154,3 @@ bash official_sim/scripts/run_real_gazebo.sh \
 - 最终录制有 1 发超时重试，节点按设计自动重锁并继续。
 - 大机关在线选模未稳定选中 `sine`，当前靠局部模型、时延补偿和 0.80° 开火门限完成 900/900。
 - WSL 无 GPU 直通，回放和处理帧率低于原生机器。
-- Git 远端尚未建立，提交前需由电控同学推送并补充地址。

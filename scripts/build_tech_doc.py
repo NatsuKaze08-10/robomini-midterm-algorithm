@@ -388,7 +388,7 @@ python scripts/build_docx.py</pre>
   <tr><td><code>demo/真实Gazebo四阶段_900分.mp4</code></td><td>真实 Gazebo 四阶段 900 分录像</td></tr>
   <tr><td><code>outputs/</code>、<code>official_sim/outputs/</code></td><td>任务 1~3 标注图与 JSON、离线回归结果、测试报告</td></tr>
   <tr><td><code>docs/</code>、<code>README.md</code></td><td>技术文档、评审说明、运行步骤、实跑清单与配图</td></tr>
-  <tr><td><code>.git/</code></td><td>本地 Git 仓库，远端由电控同学建立后推送</td></tr>
+  <tr><td><code>.git/</code></td><td>完整 Git 仓库，已推送到公开 GitHub 仓库</td></tr>
 </table>
 
 <h2>8.3 已知限制与改进方向</h2>
@@ -402,10 +402,8 @@ python scripts/build_docx.py</pre>
 </ul>
 
 <h2>8.4 Git 版本管理</h2>
-<p>代码已用 Git 管理，本地仓库分支为 <code>main</code>，行尾统一为 LF，Ubuntu 脚本保留可执行位。远端仓库由电控同学统一建立后执行以下命令。</p>
-<pre>git remote add origin &lt;仓库地址&gt;
-git push -u origin main</pre>
-<p>推送后在提交文档中补上仓库地址。当前工程不包含任何编造的远端地址。</p>
+<p>代码已用 Git 管理，当前分支为 <code>main</code>，完整历史共 8 个提交，已推送至公开 GitHub 仓库：<a href="https://github.com/NatsuKaze08-10/robomini-midterm-algorithm">NatsuKaze08-10/robomini-midterm-algorithm</a>。行尾统一为 LF，Ubuntu 脚本保留可执行位。</p>
+<pre>git clone https://github.com/NatsuKaze08-10/robomini-midterm-algorithm.git</pre>
 <p class="note">（全文完）</p>
 </section>
 </body>

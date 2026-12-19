@@ -164,4 +164,4 @@ ros2_ws/src/robomini_aim/
 - WSL CPU 渲染 RTF 约 0.17，墙钟时间与仿真时间不同。原生 Ubuntu + GPU 会明显更快。
 - 最终录制有 1 发超时重试，节点自动重锁后继续，未产生无效命中。
 - 大机关在线模型选择器在真实噪声下未稳定选中 `sine`，当前依靠局部模型与时延补偿达到 900/900。
-- Git 远端尚未创建。工程内已有本地仓库，电控同学建好远端后执行 `git remote add origin <仓库地址>` 与 `git push -u origin main`。
+- Git 远端仓库已建立并推送：<https://github.com/NatsuKaze08-10/robomini-midterm-algorithm>（`main` 分支，8 个提交）。
